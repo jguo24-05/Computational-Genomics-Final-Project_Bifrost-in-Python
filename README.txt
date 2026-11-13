@@ -7,3 +7,7 @@ Goals by next week:
 4. Make test cases?
 
 Do 1: Reconvene on Friday 11 am;
+
+Dataset used:
+Samonella enteriditis refseq genome: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_977070865.1/
+Samonella typhimurium refseq genome: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_000006945.2/
