@@ -18,6 +18,11 @@ class BlockedBloomFilter:
             for i in range(BBF_NB_ELEM_BLOCK):
                 self.block[i] = 0
 
+        def insert(self, x, hash_values):
+            for i in range(len(hash_values)):
+                # TODO: do bit insertion logic here
+                return
+
     def __init__(self, nb_elem, bits_per_elem):
         self.blocks = 0
         self.k = 0
