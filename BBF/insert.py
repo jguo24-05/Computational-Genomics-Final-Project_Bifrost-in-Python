@@ -1,4 +1,12 @@
-def insert(self, x):
+# algorithm 2: insert k-mer x into the BBF
+# this returns true if x was added and false if it was (probably) there already
+def insert(bbf, x):
+    if bbf.table is None:
+        return False
+    kmh, step, b1, b2 = bbf.get_hash_values(x)
+
+    # the paper locks b1, b2 and swap so b1 < b2 -> this is only needed with threads
+    """
     y = getMinimizer(x)
     blocks = self.num_blocks
     block1 = self.h1(y) % blocks 
@@ -9,16 +17,12 @@ def insert(self, x):
         block2 = tmp 
     # TODO: add locking mechanism with threads 
     blocks = self.blocks
-    if not self.may_contain(x, blocks[block1]):
-        if not self.may_contain(x, blocks[block2]):
-            w1 = blocks[block1].bits_occupancy 
-            w2 = blocks[block2].bits_occupancy
-            hash_values = self.get_hash_values()    # TODO: figure this out
-            if (w1 < w2):
-                blocks[block1].insert(x, hash_values)
-            else: 
-                blocks[block2].insert(x, hash_values)
+    """
 
-def getMinimizer(x):
-    # TODO: implement
-    return ""
+    w1 = b1.bits_occupancy
+    w2 = b2.bits_occupancy
+    if w1 < w2:
+        b1.insert(kmh, step, bbf.k)
+    else:
+        b2.insert(kmh, step, bbf.k)
+    return True

@@ -1,8 +1,8 @@
-def may_contain(self, elem):
-        if self.table is None:
-            return False
-        block, positions = self._locate(elem)
-        for pos in positions:
-            if not block.block[pos >> 6] & (1 << (pos & 63)):
-                return False                        # any missing bit -> definitely absent
-        return True 
+# may_contain(x, BBF) -> false means definitely absent 
+# and true means present (or could be a false positive)
+def may_contain(bbf, x):
+        if bbf.table is None:
+             return False
+        kmh, step, b1, b2 = bbf.get_hash_values(x)
+        # insert() may have used either block so both need to be checked
+        return b1.may_contain(kmh, step, bbf.k) or b2.may_contain(kmh, step, bbf.k)
