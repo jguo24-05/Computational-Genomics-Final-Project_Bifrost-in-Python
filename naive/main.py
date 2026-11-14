@@ -1,3 +1,8 @@
 # main.py
-import graphs
 import math
+from graphs import (
+    DBG,
+    CompactedDBG,
+    ColoredDBG,
+    ColoredCompactedDBG
+)
