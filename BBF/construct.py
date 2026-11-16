@@ -43,7 +43,7 @@ class BlockedBloomFilter:
                     self.bits_occupancy += 1         # count only newly set bits
                 h = (h + step) & MASK64
 
-    def __init__(self, nb_elem, bits_per_elem):
+    def __init__(self, g, nb_elem, bits_per_elem):
         self.blocks = 0
         self.k = 0                # number of bits set per k-mer (not k-mer length)
         self.g = g                # minimizer length
@@ -64,11 +64,8 @@ class BlockedBloomFilter:
             self.seed1 = random.getrandbits(64)
             self.seed2 = random.getrandbits(64)
 
-            self.init_arrays()
+            self.table = [self.BBFblock() for _ in range(self.blocks)]
     
-    def init_arrays(self):
-        self.table = [self.BBFblock() for _ in range(self.blocks)]
-
     def clear(self):
         self.blocks = 0
         self.k = 0
@@ -89,9 +86,11 @@ class BlockedBloomFilter:
     def get_hash_values(self, x):
         kmh, minh = kmer_hashes(canonical(x), self.g)
         step = mix64(kmh, self.seed2) | 1
-        b1 = self.table[minh % self.blocks]
-        b2 = self.table[((minh + mix64(minh, self.seed2)) & MASK64) % self.blocks]
-        return kmh, step, b1, b2
+        if (self.table is not None):
+            b1 = self.table[minh % self.blocks]
+            b2 = self.table[((minh + mix64(minh, self.seed2)) & MASK64) % self.blocks]
+            return kmh, step, b1, b2
+        return None
 
 # fpp computes the standard false positive rate 
 def fpp(bits_per_elem: int, k: int) -> float:

@@ -17,19 +17,3 @@ def insert(bbf, x):
     else:
         b2.insert(kmh, step, bbf.k)
     return True
-
-
-
-    # the paper locks b1, b2 and swap so b1 < b2 -> this is only needed with threads
-    """
-    y = getMinimizer(x)
-    blocks = self.num_blocks
-    block1 = self.h1(y) % blocks 
-    block2 = self.h2(y) % blocks 
-    if (block2 < block1):
-        tmp = block1 
-        block1 = block2
-        block2 = tmp 
-    # TODO: add locking mechanism with threads 
-    blocks = self.blocks
-    """
