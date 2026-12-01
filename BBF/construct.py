@@ -1,7 +1,7 @@
 import math
 import random
 
-from .kmer import (MASK64, 
+from ..utils.kmer import (MASK64, 
                    MINIMIZER_LEN, 
                    canonical, 
                    kmer_hashes, 

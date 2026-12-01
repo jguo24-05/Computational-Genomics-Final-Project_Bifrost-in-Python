@@ -1,7 +1,7 @@
 from .construct import BlockedBloomFilter
 from .insert import insert
 from .may_contain import may_contain
-from .kmer import MINIMIZER_LEN, iter_canonical_kmers
+from ..utils.kmer import MINIMIZER_LEN, iter_canonical_kmers
 
 # algorithm 1: construct blocked bloom filters
 # bbf1 gets every k-mer seem more than or equal to once
