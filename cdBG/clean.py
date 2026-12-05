@@ -3,6 +3,7 @@ from cdBG.graph import CompactedDBG
 from cdBG.search import find
 from cdBG.insert import insert_unitig
 from cdBG.extract import extendkmer
+from utils.kmer import reverse_complement
 
 def remove_fp(D: CompactedDBG):
     # set of all false positives
@@ -16,8 +17,8 @@ def remove_fp(D: CompactedDBG):
 
         while i <= len(unitig) - D.k:
             # k-mer is a false positive
-            if D.get_counter(unitig[i : i + D.k]) == 0:
-                false_positives.add(unitig[i : D.k])
+            if D.get_counter(unitig[i : unitig]) < 2:
+                false_positives.add(unitig[i : i + D.k])
             i = i + 1
 
         for x in false_positives:
@@ -31,39 +32,48 @@ def remove_fp(D: CompactedDBG):
             
             if p == 0:
                 # fix false connection
-                join(u(1, D.k), D)
+                join(reverse_complement(u[:D.k]), D)
             else:
                 # insert prefix of u
-                insert_unitig(D, u(1, p + D.k - 2))
+                insert_unitig(D, u[:p + D.k - 1])
             
-            if p == len(u) - D.k + 1:
-                join(u(len(u) - D.k + 1, D.k), D)
+            if p == len(u) - D.k:
+                join(u[-D.k], D)
             else: 
                 # insert suffix of u
-                insert_unitig(D, u(p + 1, len(u) - p))
+                insert_unitig(D, u[p + 1:])
 
 
 def join(x: str, D: CompactedDBG):
-    for a in A: # what's A?
+    for a in "ACGT":
         # possible successor of x
-        xs = x[2, D.k -1] # xor a?
-        sp, id_s = find(s_x, D)
+        xs = x[1:] + a
+        sp, id_s = find(xs, D)
 
         # successor is found
         if sp != -1:
-            xp = extendkmer(xs, D) # line above s_x
+            xp = extendkmer(reverse_complement(xs), D)
 
             # unitigs of xs and xp can be joined
-            if xp != # epsilon:
+            if xp:
                 pp, id_p = find(xp, D)
+
+                if pp == -1 or id_p == id_s:
+                    continue
+
                 up = D.U[id_p]
                 us = D.U[id_s]
-                if xp != u(len(u) 0 D.k, D.K):
-                    up = up # line over up
-                if xs != us(1, D.k):
-                    us = us # line over us
                 
-                u = up + us(D.k, len(us) - D.k)
+                # orient the predecessor and successor unitigs to match the orientation of the k-mers
+                if xp != up[-D.k:]:
+                    up = reverse_complement(up)
+
+                if xs != us[:D.k]:
+                    us = reverse_complement(us)
+
+                # join unitigs without duplicating overlap
+                u = up + us[D.k - 1:]
+
                 D.remove(up, D)
                 D.remove(us, D)
                 insert_unitig(u, D)
