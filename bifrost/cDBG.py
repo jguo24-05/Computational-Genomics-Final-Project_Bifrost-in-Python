@@ -1,9 +1,9 @@
 # data structure - D = (U, M)
 # unitig array U and minimizer array M
 
-from ..utils.kmer import MINIMIZER_LEN, reverse_complement
+from kmer import MINIMIZER_LEN, reverse_complement
 
-class CompactedDBG:
+class cDBG:
     def __init__(self, k: int, g: int = MINIMIZER_LEN):
         self.k = k
         self.g = g

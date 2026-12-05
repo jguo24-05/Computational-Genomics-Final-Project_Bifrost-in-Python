@@ -1,11 +1,7 @@
 import math
 import random
 
-from ..utils.kmer import (MASK64, 
-                   MINIMIZER_LEN, 
-                   canonical, 
-                   kmer_hashes, 
-                   mix64)
+from kmer import (MASK64, MINIMIZER_LEN, canonical, kmer_hashes, mix64)
 
 BBF_NB_BITS_BLOCK = 2048
 BBF_MASK_BITS_BLOCK = 2047
@@ -95,3 +91,12 @@ class BlockedBloomFilter:
 # fpp computes the standard false positive rate 
 def fpp(bits_per_elem: int, k: int) -> float:
     return (1.0 - math.exp(-k / bits_per_elem)) ** k
+
+# may_contain(x, BBF) -> false means definitely absent 
+# and true means present (or could be a false positive)
+def may_contain(bbf, x):
+        if bbf.table is None:
+             return False
+        kmh, step, b1, b2 = bbf.get_hash_values(x)
+        # insert() may have used either block so both need to be checked
+        return b1.may_contain(kmh, step, bbf.k) or b2.may_contain(kmh, step, bbf.k)

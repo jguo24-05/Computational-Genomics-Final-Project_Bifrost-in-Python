@@ -1,0 +1,252 @@
+import BBF
+import cDBG
+import kmer
+
+# algorithm 1: construct blocked bloom filters
+# bbf1 gets every k-mer seem more than or equal to once
+# bbf2 gets every k-mer seen more than or equal to twice
+# nb_elem is the estimated number of distinct k-mers
+# this returns bbf2 and discards bbf1
+def filter_reads(reads, k, nb_elems, bits_per_elem, g = kmer.MINIMIZER_LEN):
+    bbf1 = BBF.BlockedBloomFilter(nb_elems, bits_per_elem, g)
+    bbf2 = BBF.BlockedBloomFilter(nb_elems, bits_per_elem, g)
+
+    for r in reads:
+        for x in kmer.iter_canonical_kmers(r, k):
+            b = BBF.may_contain(bbf1, x)
+            if b:
+                insert(bbf2, x)
+            else:
+                insert(bbf1, x)
+    return bbf2
+
+#############################################################################################################################################
+
+# algorithm 2: insert k-mer x into the BBF
+# this returns true if x was added and false if it was (probably) there already
+def insert(bbf, x):
+    if bbf.table is None:
+        return False
+    kmh, step, b1, b2 = bbf.get_hash_values(x)
+
+    if b1.may_contain(kmh, step, bbf.k):
+        return False
+    if b2.may_contain(kmh, step, bbf.k):
+        return False
+
+    w1 = b1.bits_occupancy
+    w2 = b2.bits_occupancy
+    if w1 < w2:
+        b1.insert(kmh, step, bbf.k)
+    else:
+        b2.insert(kmh, step, bbf.k)
+    return True
+
+
+#############################################################################################################################################
+
+# algorithm 3: insert unitig u into D = (U, M)
+def insert_unitig(D: cDBG.cDBG, u: str) -> int:
+    if len(u) < D.k:
+        raise ValueError(f"Unitig length ({len(u)}) must be >= k ({D.k})")
+
+    # unitig u is inserted into the unitig array U
+    # and gets unique identifier id_u = len(U) before insertion
+    id_u = len(D.U)
+    D.U.append(u)
+
+    seen_m_pos = set()  # tracks 0-based minimizer positions already indexed in u
+
+    # iterate over k-mer positions of u
+    for i in range(len(u) - D.k + 1):
+        # k-mer starting at position i in u
+        kmer = u[i : i + D.k]
+        minh, rel_positions = kmer.minimizer_info(kmer, D.g)
+
+        for rel_pos in rel_positions:
+            m_pos = i + rel_pos
+            if m_pos not in seen_m_pos:
+                seen_m_pos.add(m_pos)
+                # if this minimizer hash has never been seen 
+                # anywhere in D yet, create its list
+                if minh not in D.M:
+                    D.M[minh] = []
+                # store the pointer: "minimizer `minh` can be 
+                # found in unitig `id_u` at index `m_pos`"
+                D.M[minh].append((id_u, m_pos))
+
+    return id_u
+
+#############################################################################################################################################
+
+# algorithm 4: query/search k-mer x in D using minimizers
+def find(x: str, D: cDBG.cDBG):
+    minh, rel_positions = kmer.minimizer_info(x, D.g)
+    for i in D.M[minh]: # i is the tuple
+        for j in rel_positions: # j is m_pos we are looking for
+            if j == i[1]:
+                return i
+    return (-1, -1)
+
+
+#############################################################################################################################################
+
+# algorithm 5: extract unitig from bbf
+def extend(x: str, bbf: BBF.BlockedBloomFilter):
+    return kmer.reverse_complement(extendforward(kmer.reverse_complement(x), bbf)) + x + extendforward(x, bbf)
+
+def extendforward(x: str, bbf: BBF.BlockedBloomFilter):
+    s = ''
+    xe = x
+    xpe = extendkmer(x, bbf)
+    while xpe:
+        if xpe == x or xpe == xe or xpe == kmer.reverse_complement(xe):
+            xpe = '' # cycle or self loop
+        else:
+            s = s + xpe[-1:] # append last element of xpe
+            xe = xpe
+            xpe = extendkmer(xe, bbf)
+    return s
+
+def extendkmer(x: str, bbf: BBF.BlockedBloomFilter):
+    i = []
+    xp = ''
+    for a in 'ACTG':
+        xp = x[1:] + a # suffix of x = prefix of successor
+        if BBF.may_contain(bbf, xp):
+            i.append(xp)
+    if len(i) == 1:
+        return i[0]
+    return ''
+
+#############################################################################################################################################
+
+# algorithm 6: build initial cdBG
+def insert_cdbg(F: set, BBF: BBF.BlockedBloomFilter, D: cDBG.cDBG):
+    for read in F:
+        i = 0
+
+        # for all k-mer positions in read
+        while i <= len(read) - D.k:
+
+            # get k-mer starting at position i in read
+            x = read[i: i + D.k]
+
+            if BBF.contains(x):
+
+                # search unitig associated to x
+                t = find(x, D)
+
+                if t == (-1, -1):
+                    u = extend(x, BBF)
+                    insert_unitig(D, u)
+                    t = find(x, D)
+
+                p, id_u = t
+
+                # suffix of read starting at x
+                suffix_read = read[i + D.k:]
+
+                # suffix of unitig starting at x
+                suffix_u = D.U[id_u][p + D.k:]
+
+                # longest common prefix of suffix_read and suffix_u
+                lcp = LCP(suffix_read, suffix_u)
+
+                # update counters for x and matching k-mers
+                # work on setting up a list to limit deduplication of k-mers
+                for j in range(len(lcp) + 1):
+                    D.increment_counter(read[i + j: i + j + D.k])
+
+                i = i + len(lcp)
+            
+            else:
+                i = i + 1
+
+def LCP(suffix_read: str, suffix_u: str) -> str:
+    min_len = min(len(suffix_read), len(suffix_u))
+
+    for i in range(min_len):
+        if suffix_read[i] != suffix_u[i]:
+            return suffix_read[:i]
+        
+    return suffix_read[:min_len]
+
+#############################################################################################################################################
+
+def remove_fp(D: cDBG.cDBG):
+    # set of all false positives
+    false_positives = set()
+
+    for unitig in D.U:
+        if unitig is None:
+            continue
+
+        i = 0 # python is zero-indexed
+
+        while i <= len(unitig) - D.k:
+            # k-mer is a false positive
+            if D.get_counter(i, unitig) < 2:
+                false_positives.add(unitig[i : i + D.k])
+            i = i + 1
+
+        for x in false_positives:
+            p, id = find(x, D)
+
+            if p == -1:
+                continue
+
+            u = D.U[id]
+            D.remove(u, D)
+            
+            if p == 0:
+                # fix false connection
+                join(kmer.reverse_complement(u[:D.k]), D)
+            else:
+                # insert prefix of u
+                insert_unitig(D, u[:p + D.k - 1])
+            
+            if p == len(u) - D.k:
+                join(u[-D.k:], D)
+            else: 
+                # insert suffix of u
+                insert_unitig(D, u[p + 1:])
+
+
+def join(x: str, D: cDBG.cDBG):
+    for a in "ACGT":
+        # possible successor of x
+        xs = x[1:] + a
+        sp, id_s = find(xs, D)
+
+        # successor is found
+        if sp != -1:
+            xp = extendkmer(kmer.reverse_complement(xs), D)
+
+            # unitigs of xs and xp can be joined
+            if xp:
+                pp, id_p = find(xp, D)
+
+                if pp == -1 or id_p == id_s:
+                    continue
+
+                up = D.U[id_p]
+                us = D.U[id_s]
+                
+                # orient the predecessor and successor unitigs to match the orientation of the k-mers
+                if xp != up[-D.k:]:
+                    up = kmer.reverse_complement(up)
+
+                if xs != us[:D.k]:
+                    us = kmer.reverse_complement(us)
+
+                # join unitigs without duplicating overlap
+                u = up + us[D.k - 1:]
+
+                D.remove(D.U[id_p])
+                D.remove(D.U[id_s])
+                insert_unitig(D, u)
+
+#############################################################################################################################################
+
+# algorithm 8: ccdBG construction
