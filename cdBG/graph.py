@@ -1,7 +1,7 @@
 # data structure - D = (U, M)
 # unitig array U and minimizer array M
 
-from ..utils.kmer import MINIMIZER_LEN
+from ..utils.kmer import MINIMIZER_LEN, reverse_complement
 
 class CompactedDBG:
     def __init__(self, k: int, g: int = MINIMIZER_LEN):
@@ -27,7 +27,14 @@ class CompactedDBG:
 
             if not self.M[minh]:
                 del self.M[minh]
+    
+    def increment_counter(self, kmer: str):
+        canonical = min(kmer, reverse_complement(kmer))
+        self.kmer_counts[canonical] = (
+            self.kmer_counts.get(canonical, 0) + 1
+        )
 
     def get_counter(self, i: int, u: str) -> int:
         kmer = u[i : i + self.k]
-        return self.kmer_counts.get(kmer, 0)
+        canonical = min(kmer, reverse_complement(kmer))
+        return self.kmer_counts.get(canonical, 0)

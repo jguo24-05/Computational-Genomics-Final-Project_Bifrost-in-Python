@@ -38,7 +38,7 @@ def remove_fp(D: CompactedDBG):
                 insert_unitig(D, u[:p + D.k - 1])
             
             if p == len(u) - D.k:
-                join(u[-D.k], D)
+                join(u[-D.k:], D)
             else: 
                 # insert suffix of u
                 insert_unitig(D, u[p + 1:])
@@ -74,6 +74,6 @@ def join(x: str, D: CompactedDBG):
                 # join unitigs without duplicating overlap
                 u = up + us[D.k - 1:]
 
-                D.remove(up, D)
-                D.remove(us, D)
-                insert_unitig(u, D)
+                D.remove(D.U[id_p])
+                D.remove(D.U[id_s])
+                insert_unitig(D, u)
