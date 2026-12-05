@@ -1,5 +1,10 @@
-# algorithm 6: build initial cdBG
+from BBF.construct import BlockedBloomFilter
+from cdBG.graph import CompactedDBG
+from cdBG.search import find
+from cdBG.extract import extend
+from cdBG.insert import insert_unitig
 
+# algorithm 6: build initial cdBG
 def insert_cdbg(F: set, BBF: BlockedBloomFilter, D: CompactedDBG) -> int:
     for read in F:
         i = 1
@@ -10,7 +15,7 @@ def insert_cdbg(F: set, BBF: BlockedBloomFilter, D: CompactedDBG) -> int:
             if BBF.contains(x):
                 # search unitig associated to x
                 t = find(x, D)
-                if t = (-1, -1):
+                if t == (-1, -1):
                     u = extend(x, BBF)
                     insert_unitig(D, u)
                     t = find(x, D)
