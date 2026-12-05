@@ -9,8 +9,8 @@ from ..utils.kmer import MINIMIZER_LEN, iter_canonical_kmers
 # nb_elem is the estimated number of distinct k-mers
 # this returns bbf2 and discards bbf1
 def filter_reads(reads, k, nb_elems, bits_per_elem, g = MINIMIZER_LEN):
-    bbf1 = BlockedBloomFilter(nb_elem, bits_per_elem, g)
-    bbf2 = BlockedBloomFilter(nb_elem, bits_per_elem, g)
+    bbf1 = BlockedBloomFilter(nb_elems, bits_per_elem, g)
+    bbf2 = BlockedBloomFilter(nb_elems, bits_per_elem, g)
 
     for r in reads:
         for x in iter_canonical_kmers(r, k):
