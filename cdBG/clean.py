@@ -17,7 +17,7 @@ def remove_fp(D: CompactedDBG):
 
         while i <= len(unitig) - D.k:
             # k-mer is a false positive
-            if D.get_counter(unitig[i : unitig]) < 2:
+            if D.get_counter(i, unitig) < 2:
                 false_positives.add(unitig[i : i + D.k])
             i = i + 1
 
