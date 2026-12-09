@@ -1,7 +1,7 @@
-import BBF
-import cDBG
-import ccDBG
-import kmer
+from . import BBF
+from . import cDBG
+from . import ccDBG
+from . import kmer
 
 # algorithm 1: construct blocked bloom filters
 # bbf1 gets every k-mer seem more than or equal to once
@@ -47,7 +47,7 @@ def insert(bbf, x):
 #############################################################################################################################################
 
 # algorithm 3: insert unitig u into D = (U, M)
-def insert_unitig(D: cDBG.cDBG, u: str) -> int:
+def insert_unitig(D: cDBG, u: str) -> int:
     if len(u) < D.k:
         raise ValueError(f"Unitig length ({len(u)}) must be >= k ({D.k})")
 
@@ -81,7 +81,7 @@ def insert_unitig(D: cDBG.cDBG, u: str) -> int:
 #############################################################################################################################################
 
 # algorithm 4: query/search k-mer x in D using minimizers
-def find(x: str, D: cDBG.cDBG):
+def find(x: str, D: cDBG):
     minh, rel_positions = kmer.minimizer_info(x, D.g)
     for i in D.M[minh]: # i is the tuple
         for j in rel_positions: # j is m_pos we are looking for
@@ -111,19 +111,26 @@ def extendforward(x: str, bbf: BBF.BlockedBloomFilter):
 
 def extendkmer(x: str, bbf: BBF.BlockedBloomFilter):
     i = []
-    xp = ''
+    xs = ''
     for a in 'ACTG':
-        xp = x[1:] + a # suffix of x = prefix of successor
-        if BBF.may_contain(bbf, xp):
-            i.append(xp)
+        xs = x[1:] + a # suffix of x = prefix of successor
+        if BBF.may_contain(bbf, xs):
+            i.append(xs)
+    j = []
     if len(i) == 1:
-        return i[0]
+        xe = i[0]
+        for a in 'ACTG':
+            xp = a + xe[:-1]
+            if BBF.may_contain(bbf, xp):
+                j.append(xp)
+        if (len(j) == 1):
+            return xe 
     return ''
 
 #############################################################################################################################################
 
 # algorithm 6: build initial cdBG
-def insert_cdbg(F: set, bbf: BBF.BlockedBloomFilter, D: cDBG.cDBG):
+def insert_cdbg(F: set, bbf: BBF.BlockedBloomFilter, D: cDBG):
     for read in F:
         i = 0
 
@@ -178,7 +185,7 @@ def LCP(suffix_read: str, suffix_u: str) -> str:
 
 #############################################################################################################################################
 
-def remove_fp(D: cDBG.cDBG):
+def remove_fp(D: cDBG):
     # set of all false positives
     false_positives = set()
 
@@ -218,7 +225,7 @@ def remove_fp(D: cDBG.cDBG):
                     insert_unitig(D, u[p + 1:])
 
 
-def join(x: str, D: cDBG.cDBG):
+def join(x: str, D: cDBG):
     for a in "ACGT":
         # possible successor of x
         xs = x[1:] + a
@@ -226,7 +233,7 @@ def join(x: str, D: cDBG.cDBG):
 
         # successor is found
         if sp != -1:
-            xp = extendkmer(kmer.reverse_complement(xs), D)
+            xp = extendkmerDBG(kmer.reverse_complement(xs), D)
 
             # unitigs of xs and xp can be joined
             if xp:
@@ -258,10 +265,32 @@ def join(x: str, D: cDBG.cDBG):
                         D.remove(unitig_s)
                         insert_unitig(D, u)
 
+def extendkmerDBG(x: str, D: cDBG):
+    i = []
+    xs = ''
+    for a in 'ACTG':
+        xs = x[1:] + a # suffix of x = prefix of successor
+        if find(xs, D):
+            i.append(xs)
+    j = []
+    if len(i) == 1:
+        xe = i[0]
+        for a in 'ACTG':
+            xp = a + xe[:-1]
+            if find(xp, D):
+                j.append(xp)
+        if (len(j) == 1):
+            return xe 
+    return ''
+    
+
+
 #############################################################################################################################################
 
 # algorithm 8: ccdBG construction
-# to search for a unitig's container index, try applying the hash function in H, then look in K
+# associates unitigs to container indices in ccDBG.O
+#       to recover the index of unitig i, first try applying the hash function H[i]
+#       if it returns None, look up the index in dictionary K via the first kmer 
 def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
     num_unitigs = len(color_graph.U)
     B = [0] * num_unitigs

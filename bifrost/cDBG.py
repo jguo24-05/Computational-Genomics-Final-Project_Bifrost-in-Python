@@ -1,7 +1,7 @@
 # data structure - D = (U, M)
 # unitig array U and minimizer array M
 
-from kmer import MINIMIZER_LEN, reverse_complement
+from .kmer import MINIMIZER_LEN, reverse_complement
 
 class cDBG:
     def __init__(self, k: int, g: int = MINIMIZER_LEN):

@@ -1,7 +1,7 @@
 import math
 import random
 
-from kmer import (MASK64, MINIMIZER_LEN, canonical, kmer_hashes, mix64)
+from .kmer import (MASK64, MINIMIZER_LEN, canonical, kmer_hashes, mix64)
 
 BBF_NB_BITS_BLOCK = 2048
 BBF_MASK_BITS_BLOCK = 2047
