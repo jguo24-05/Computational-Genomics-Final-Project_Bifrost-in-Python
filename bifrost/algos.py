@@ -1,5 +1,6 @@
 import BBF
 import cDBG
+import ccDBG
 import kmer
 
 # algorithm 1: construct blocked bloom filters
@@ -60,8 +61,8 @@ def insert_unitig(D: cDBG.cDBG, u: str) -> int:
     # iterate over k-mer positions of u
     for i in range(len(u) - D.k + 1):
         # k-mer starting at position i in u
-        kmer = u[i : i + D.k]
-        minh, rel_positions = kmer.minimizer_info(kmer, D.g)
+        curr_kmer = u[i : i + D.k]
+        minh, rel_positions = kmer.minimizer_info(curr_kmer, D.g)
 
         for rel_pos in rel_positions:
             m_pos = i + rel_pos
@@ -122,7 +123,7 @@ def extendkmer(x: str, bbf: BBF.BlockedBloomFilter):
 #############################################################################################################################################
 
 # algorithm 6: build initial cdBG
-def insert_cdbg(F: set, BBF: BBF.BlockedBloomFilter, D: cDBG.cDBG):
+def insert_cdbg(F: set, bbf: BBF.BlockedBloomFilter, D: cDBG.cDBG):
     for read in F:
         i = 0
 
@@ -132,13 +133,13 @@ def insert_cdbg(F: set, BBF: BBF.BlockedBloomFilter, D: cDBG.cDBG):
             # get k-mer starting at position i in read
             x = read[i: i + D.k]
 
-            if BBF.contains(x):
+            if BBF.may_contain(bbf, x):
 
                 # search unitig associated to x
                 t = find(x, D)
 
                 if t == (-1, -1):
-                    u = extend(x, BBF)
+                    u = extend(x, bbf)
                     insert_unitig(D, u)
                     t = find(x, D)
 
@@ -148,7 +149,10 @@ def insert_cdbg(F: set, BBF: BBF.BlockedBloomFilter, D: cDBG.cDBG):
                 suffix_read = read[i + D.k:]
 
                 # suffix of unitig starting at x
-                suffix_u = D.U[id_u][p + D.k:]
+                unitig = D.U[id_u]
+                if unitig is None:
+                    raise ValueError(f"No unitig stored for id_u={id_u}")
+                suffix_u = unitig[p + D.k:]
 
                 # longest common prefix of suffix_read and suffix_u
                 lcp = LCP(suffix_read, suffix_u)
@@ -197,20 +201,21 @@ def remove_fp(D: cDBG.cDBG):
                 continue
 
             u = D.U[id]
-            D.remove(u, D)
+            if (u is not None):
+                D.remove(u)
             
-            if p == 0:
-                # fix false connection
-                join(kmer.reverse_complement(u[:D.k]), D)
-            else:
-                # insert prefix of u
-                insert_unitig(D, u[:p + D.k - 1])
-            
-            if p == len(u) - D.k:
-                join(u[-D.k:], D)
-            else: 
-                # insert suffix of u
-                insert_unitig(D, u[p + 1:])
+                if p == 0:
+                    # fix false connection
+                    join(kmer.reverse_complement(u[:D.k]), D)
+                else:
+                    # insert prefix of u
+                    insert_unitig(D, u[:p + D.k - 1])
+                
+                if p == len(u) - D.k:
+                    join(u[-D.k:], D)
+                else: 
+                    # insert suffix of u
+                    insert_unitig(D, u[p + 1:])
 
 
 def join(x: str, D: cDBG.cDBG):
@@ -232,21 +237,60 @@ def join(x: str, D: cDBG.cDBG):
 
                 up = D.U[id_p]
                 us = D.U[id_s]
+
+                if (up is not None and us is not None):
                 
-                # orient the predecessor and successor unitigs to match the orientation of the k-mers
-                if xp != up[-D.k:]:
-                    up = kmer.reverse_complement(up)
+                    # orient the predecessor and successor unitigs to match the orientation of the k-mers
+                    if xp != up[-D.k:]:
+                        up = kmer.reverse_complement(up)
 
-                if xs != us[:D.k]:
-                    us = kmer.reverse_complement(us)
+                    if xs != us[:D.k]:
+                        us = kmer.reverse_complement(us)
 
-                # join unitigs without duplicating overlap
-                u = up + us[D.k - 1:]
+                    # join unitigs without duplicating overlap
+                    u = up + us[D.k - 1:]
 
-                D.remove(D.U[id_p])
-                D.remove(D.U[id_s])
-                insert_unitig(D, u)
+                    unitig_p = D.U[id_p]
+                    unitig_s = D.U[id_s]
+
+                    if (isinstance(unitig_p, str) and isinstance(unitig_s, str)):
+                        D.remove(unitig_p)
+                        D.remove(unitig_s)
+                        insert_unitig(D, u)
 
 #############################################################################################################################################
 
 # algorithm 8: ccdBG construction
+# to search for a unitig's container index, try applying the hash function in H, then look in K
+def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
+    num_unitigs = len(color_graph.U)
+    B = [0] * num_unitigs
+    h_e = lambda: None
+    color_graph.H = [h_e for i in range(num_unitigs)]
+
+    ib = 0  # next free index
+    for iu in range(num_unitigs):
+        unitig = color_graph.U[iu]
+        if (unitig is None):
+            continue
+        x = unitig[0:k]
+
+        for h in hash_set:
+            v = h(x) % num_unitigs 
+
+            if (B[v] == 0):
+                B[v] = 1
+                color_graph.H[iu] = h
+                break 
+
+        if (color_graph.H[iu] == h_e):
+            # search for next free position
+            while(ib < num_unitigs):
+                if (B[ib] == 0):
+                    break 
+                ib = ib + 1
+
+            B[ib] = 1
+            color_graph.K[x] = ib
+
+            
