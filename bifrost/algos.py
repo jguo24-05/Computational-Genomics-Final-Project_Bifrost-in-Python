@@ -11,8 +11,8 @@ import secrets
 # nb_elem is the estimated number of distinct k-mers
 # this returns bbf2 and discards bbf1
 def filter_reads(reads, k, nb_elems, bits_per_elem, g = kmer.MINIMIZER_LEN):
-    bbf1 = BBF.BlockedBloomFilter(nb_elems, bits_per_elem, g)
-    bbf2 = BBF.BlockedBloomFilter(nb_elems, bits_per_elem, g)
+    bbf1 = BBF.BlockedBloomFilter(g, nb_elems, bits_per_elem)
+    bbf2 = BBF.BlockedBloomFilter(g, nb_elems, bits_per_elem)
 
     for r in reads:
         for x in kmer.iter_canonical_kmers(r, k):
@@ -203,10 +203,10 @@ def insert_cdbg(F: list, bbf: BBF.BlockedBloomFilter, D: cDBG):
                 for j in range(len(lcp) + 1):
                     D.increment_counter(read[i + j: i + j + D.k])
 
-                i = i + len(lcp)
+                i += len(lcp) + 1
             
             else:
-                i = i + 1
+                i += 1
 
 def LCP(suffix_read: str, suffix_u: str) -> str:
     min_len = min(len(suffix_read), len(suffix_u))
@@ -301,17 +301,17 @@ def join(x: str, D: cDBG):
 
 def extendkmerDBG(x: str, D: cDBG):
     i = []
-    xs = ''
+
     for a in 'ACTG':
         xs = x[1:] + a # suffix of x = prefix of successor
-        if find(xs, D):
+        if find(xs, D) != (-1, -1):
             i.append(xs)
     j = []
     if len(i) == 1:
         xe = i[0]
         for a in 'ACTG':
             xp = a + xe[:-1]
-            if find(xp, D):
+            if find(xp, D) != (-1, -1):
                 j.append(xp)
         if (len(j) == 1):
             return xe 
