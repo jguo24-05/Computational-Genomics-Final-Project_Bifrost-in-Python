@@ -7,7 +7,7 @@ MINIMIZER_LEN = 23
 MINIMIZER_SEED = 0x2545F4914F6CDD1D
 
 _TO_DIGITS = str.maketrans("ACGT", "0123")
-_COMP = str.maketrans("ACGT", "TCGA")
+_COMP = str.maketrans("ACGT", "TGCA")
 _ACGT = frozenset("ACGT")
 
 # splitmix64 is a cheap integer hash
@@ -35,7 +35,7 @@ def iter_canonical_kmers(read, k):
     for i in range(len(read) - k + 1):
         x = read[i:i + k]
         if _ACGT.issuperset(x):
-            yield canonical
+            yield canonical(x)
 
 # hash of a g-mer; uses the canonical g-mer so a k-mer and its reverse complement agree
 @lru_cache(maxsize=1 << 18)

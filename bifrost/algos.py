@@ -84,34 +84,44 @@ def insert_unitig(D: cDBG, u: str) -> int:
 
 # algorithm 4: query/search k-mer x in D using minimizers
 def find(x: str, D: cDBG):
-    g = D.g
-    k = len(x)
-    minh, rel_positions = kmer.minimizer_info(x, g)
+    if len(x) != D.k:
+        return (-1, -1)
+    for query in (x, kmer.reverse_complement(x)):
+        minh, rel_positions = kmer.minimizer_info(query, D.g)
+        for uid, m_pos in D.M.get(minh, []):
+            u = D.U[uid]
 
-    for pos, id in D.M[minh]: # i is the tuple
-        u = D.U[id]
-        if u is None:
-            continue
+            if u is None:
+                continue
 
-        for j in rel_positions: # j is m_pos we are looking for    
-            pk = pos - j
-            if (0 <= pk <= len(u) - k and u[pk:pk+k] == x):
-                return (pk, id) 
+            for rel_pos in rel_positions:
+                p = m_pos - rel_pos
 
-            pk_rc = pos - k + g + j
-            if (0 <= pk_rc <= len(u) - k and u[pk_rc:pk_rc+k] == kmer.reverse_complement(x)):
-                return (pk_rc, id)
-
+                if 0 <= p <= len(u) - D.k:
+                    if u[p:p + D.k] == query:
+                        return (p, uid)
     return (-1, -1)
 
 
-def find_ccdbg(x: str, D: ccDBG.ccDBG, g: int):
-    minh, rel_positions = kmer.minimizer_info(x, g)
-    for i in D.M[minh]: # i is the tuple
-        for j in rel_positions: # j is m_pos we are looking for
-            if j == i[1]:
-                return i
+def find_ccdbg(k: int, x: str, D: ccDBG.ccDBG, g: int):
+    if len(x) != k:
+        return (-1, -1)
+    for query in (x, kmer.reverse_complement(x)):
+        minh, rel_positions = kmer.minimizer_info(query, g)
+        for uid, m_pos in D.M.get(minh, []):
+            u = D.U[uid]
+
+            if u is None:
+                continue
+
+            for rel_pos in rel_positions:
+                p = m_pos - rel_pos
+
+                if 0 <= p <= len(u) - k:
+                    if u[p:p + k] == query:
+                        return (p, uid)
     return (-1, -1)
+
 
 
 #############################################################################################################################################
