@@ -7,6 +7,7 @@ from collections import Counter
 
 from bifrost.kmer import (
     iter_canonical_kmers, 
+    reverse_complement,
     canonical, 
     gmer_hash
 )
@@ -233,6 +234,128 @@ def benchmark_memory(builder, repetitions=5):
             statistics.median(post_cache_memory)
     }
 
+def query_naive(graph, x):
+    return (
+        x in graph.kmer_index
+        or reverse_complement(x) in graph.kmer_index
+    )
+
+
+def query_bifrost(graph, x):
+    return find(x, graph) != (-1, -1)
+
+def generate_queries(sequences, k, n=10000, seed=42):
+    rng = random.Random(seed)
+
+    counts = expected_kmer_counts(sequences, k)
+
+    repeated = sorted(
+        x for x, count in counts.items()
+        if count >= 2
+    )
+
+    singletons = sorted(
+        x for x, count in counts.items()
+        if count == 1
+    )
+
+    # Existing k-mers
+    positive = (
+        rng.choices(repeated, k=n)
+        if repeated else []
+    )
+
+    # Reverse complements of existing k-mers
+    reverse = [
+        reverse_complement(x)
+        for x in positive
+    ]
+
+    # Nonexistent k-mers
+    negative = []
+
+    while len(negative) < n:
+        x = "".join(rng.choices("ACGT", k=k))
+
+        if canonical(x) not in counts:
+            negative.append(x)
+
+    # K-mers that occur only once
+    singleton_queries = (
+        rng.choices(singletons, k=n)
+        if singletons else []
+    )
+
+    return {
+        "positive": positive,
+        "reverse_complement": reverse,
+        "negative": negative,
+        "singleton": singleton_queries
+    }
+
+def benchmark_queries(
+    graph,
+    query_function,
+    queries,
+    expected,
+    repetitions=5,
+    warm_cache=False
+):
+    if not queries:
+        return None
+
+    times = []
+    accuracies = []
+
+    for _ in range(repetitions):
+        gmer_hash.cache_clear()
+        gc.collect()
+
+        # Populate cache before timing if requested
+        if warm_cache:
+            for x in queries:
+                query_function(graph, x)
+
+        start = time.perf_counter()
+
+        results = [
+            query_function(graph, x)
+            for x in queries
+        ]
+
+        end = time.perf_counter()
+
+        times.append(end - start)
+
+        # Check correctness outside timed section
+        correct = sum(
+            result == expected
+            for result in results
+        )
+
+        accuracies.append(
+            correct / len(queries)
+        )
+
+    median_time = statistics.median(times)
+
+    return {
+        "num_queries": len(queries),
+        "mean_seconds": statistics.mean(times),
+        "median_seconds": median_time,
+        "std_seconds": statistics.stdev(times),
+        "min_seconds": min(times),
+        "max_seconds": max(times),
+
+        "latency_us":
+            median_time / len(queries) * 1e6,
+
+        "queries_per_second":
+            len(queries) / median_time,
+
+        "accuracy":
+            statistics.mean(accuracies)
+    }
 # overall performance testing logic
 def main():
     random.seed(42)
@@ -241,7 +364,7 @@ def main():
     g = 23
 
     dataset = "reads"
-    sizes = [1000, 5000, 10000]
+    sizes = [1000, 5000, 10000, 50000, 10000]
 
     for size in sizes:
         sequences = select_dataset(dataset, size)
@@ -291,6 +414,42 @@ def main():
             sequences,
             k
         )
+
+        # query benchmarking
+        queries = generate_queries(
+            sequences,
+            k,
+            n=10000
+        )
+
+        print("\nQuery performance:")
+
+        for query_type, query_set in queries.items():
+
+            naive_expected = query_type != "negative"
+
+            bifrost_expected = query_type not in {
+                "negative",
+                "singleton"
+            }
+
+            naive_results = benchmark_queries(
+                naive_graph,
+                query_naive,
+                query_set,
+                naive_expected
+            )
+
+            bifrost_results = benchmark_queries(
+                bifrost_graph,
+                query_bifrost,
+                query_set,
+                bifrost_expected
+            )
+
+            print(f"\nQuery type: {query_type}")
+            print("Naive:", naive_results)
+            print("Bifrost:", bifrost_results)
 
         del naive_graph
         del bifrost_graph
