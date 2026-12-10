@@ -364,7 +364,7 @@ def main():
     g = 23
 
     dataset = "reads"
-    sizes = [1000, 5000, 10000, 50000, 10000]
+    sizes = [1000, 5000, 10000, 50000, 100000]
 
     for size in sizes:
         sequences = select_dataset(dataset, size)
