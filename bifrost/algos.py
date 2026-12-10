@@ -2,6 +2,8 @@ from . import BBF
 from . import cDBG
 from . import ccDBG
 from . import kmer
+from functools import partial
+import secrets
 
 # algorithm 1: construct blocked bloom filters
 # bbf1 gets every k-mer seem more than or equal to once
@@ -82,7 +84,29 @@ def insert_unitig(D: cDBG, u: str) -> int:
 
 # algorithm 4: query/search k-mer x in D using minimizers
 def find(x: str, D: cDBG):
-    minh, rel_positions = kmer.minimizer_info(x, D.g)
+    g = D.g
+    k = len(x)
+    minh, rel_positions = kmer.minimizer_info(x, g)
+
+    for pos, id in D.M[minh]: # i is the tuple
+        u = D.U[id]
+        if u is None:
+            continue
+
+        for j in rel_positions: # j is m_pos we are looking for    
+            pk = pos - j
+            if (0 <= pk <= len(u) - k and u[pk:pk+k] == x):
+                return (pk, id) 
+
+            pk_rc = pos - k + g + j
+            if (0 <= pk_rc <= len(u) - k and u[pk_rc:pk_rc+k] == kmer.reverse_complement(x)):
+                return (pk_rc, id)
+
+    return (-1, -1)
+
+
+def find_ccdbg(x: str, D: ccDBG.ccDBG, g: int):
+    minh, rel_positions = kmer.minimizer_info(x, g)
     for i in D.M[minh]: # i is the tuple
         for j in rel_positions: # j is m_pos we are looking for
             if j == i[1]:
@@ -130,7 +154,7 @@ def extendkmer(x: str, bbf: BBF.BlockedBloomFilter):
 #############################################################################################################################################
 
 # algorithm 6: build initial cdBG
-def insert_cdbg(F: set, bbf: BBF.BlockedBloomFilter, D: cDBG):
+def insert_cdbg(F: list, bbf: BBF.BlockedBloomFilter, D: cDBG):
     for read in F:
         i = 0
 
@@ -321,5 +345,41 @@ def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
 
             B[ib] = 1
             color_graph.K[x] = ib
+
+
+def color_container_index(color_graph: ccDBG.ccDBG, unitig: str):
+    hash_idx = color_graph
+
+
+def populate_color_container(list_of_reads: list[list[str]], k: int, color_graph: ccDBG.ccDBG):
+    for dataset in list_of_reads:
+
+
+
+def read_fna(filename: str):
+        reads = []
+        with open(filename, "r") as f:
+            f.readline()
+            line = f.readline()
+            while (line):
+                reads.append(line.rstrip())
+                line = f.readline()
+        return reads
+
+
+def build_ccDBG(reads, k, nb_elems, bits_per_elem):
+    bbf = filter_reads(reads, k, nb_elems, bits_per_elem, g = kmer.MINIMIZER_LEN)
+    cdbg = cDBG(k, g = kmer.MINIMIZER_LEN)
+    insert_cdbg(reads, bbf, cdbg)
+    color_graph = ccDBG.ccDBG(cdbg.U, cdbg.M)
+
+    hash_set = []
+    for i in range(len(cdbg.U)):
+        seed = secrets.randbits(64)
+        hash_set.append(partial(kmer.mix64, seed=seed))
+
+    associate_colors(color_graph, k, hash_set)
+
+    return color_graph
 
             
