@@ -1,0 +1,15 @@
+{
+  "k": 31,
+  "construction_seconds": 185.31192754209042,
+  "preconstruction_peak_rss_mib": 40.828125,
+  "peak_process_rss_mib": 3615.765625,
+  "distinct_kmers": 7580182,
+  "nodes": 7565905,
+  "unitigs": 42640,
+  "unitig_kmer_count": 7580182,
+  "shared_kmers": 2026963,
+  "sample_specific_kmers": {
+    "enteritidis": 2673240,
+    "typhimurium": 2879979
+  }
+}

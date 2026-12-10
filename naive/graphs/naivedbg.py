@@ -28,10 +28,10 @@ class DBG:
       for i in range(len(self.sequence) - self.k + 1):
          kmer = self.sequence[i:i + self.k]
 
-      if kmer not in self.kmer_index:
-         self.kmer_index[kmer] = []
+         if kmer not in self.kmer_index:
+            self.kmer_index[kmer] = []
 
-      self.kmer_index[kmer].append(i)
+         self.kmer_index[kmer].append(i)
 
    def build_graph(self):
       for kmer in self.kmer_index:

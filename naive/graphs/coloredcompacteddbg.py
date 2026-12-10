@@ -2,8 +2,8 @@
 from .coloreddbg import ColoredDBG
 
 class ColoredCompactedDBG(ColoredDBG):
-    def __init__(self, sequences, k):
-        super().__init__(sequences, k)
+    def __init__(self, k, sequences):
+        super().__init__(k, sequences)
 
         # unitig_id -> sequence
         self.unitigs = {}

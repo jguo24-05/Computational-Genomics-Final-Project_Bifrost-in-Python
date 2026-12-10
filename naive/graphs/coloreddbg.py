@@ -3,6 +3,8 @@ from .naivedbg import DBG
 
 class ColoredDBG(DBG):
     def __init__(self, k, sequences):
+        if k < 2:
+            raise ValueError("k must be at least 2")
         self.sequences = sequences
         self.k = k
 
