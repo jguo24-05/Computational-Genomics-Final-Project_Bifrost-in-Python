@@ -9,8 +9,14 @@ from . import kmer
 # nb_elem is the estimated number of distinct k-mers
 # this returns bbf2 and discards bbf1
 def filter_reads(reads, k, nb_elems, bits_per_elem, g = kmer.MINIMIZER_LEN):
-    bbf1 = BBF.BlockedBloomFilter(nb_elems, bits_per_elem, g)
-    bbf2 = BBF.BlockedBloomFilter(nb_elems, bits_per_elem, g)
+    # used order of BBf.py
+    bbf1 = BBF.BlockedBloomFilter(
+        g, nb_elems, bits_per_elem
+    )
+
+    bbf2 = BBF.BlockedBloomFilter(
+        g, nb_elems, bits_per_elem
+    )
 
     for r in reads:
         for x in kmer.iter_canonical_kmers(r, k):
@@ -82,11 +88,22 @@ def insert_unitig(D: cDBG, u: str) -> int:
 
 # algorithm 4: query/search k-mer x in D using minimizers
 def find(x: str, D: cDBG):
-    minh, rel_positions = kmer.minimizer_info(x, D.g)
-    for i in D.M[minh]: # i is the tuple
-        for j in rel_positions: # j is m_pos we are looking for
-            if j == i[1]:
-                return i
+    if len(x) != D.k:
+        return (-1, -1)
+    for query in (x, kmer.reverse_complement(x)):
+        minh, rel_positions = kmer.minimizer_info(query, D.g)
+        for uid, m_pos in D.M.get(minh, []):
+            u = D.U[uid]
+
+            if u is None:
+                continue
+
+            for rel_pos in rel_positions:
+                p = m_pos - rel_pos
+
+                if 0 <= p <= len(u) - D.k:
+                    if u[p:p + D.k] == query:
+                        return (p, uid)
     return (-1, -1)
 
 
@@ -169,7 +186,7 @@ def insert_cdbg(F: set, bbf: BBF.BlockedBloomFilter, D: cDBG):
                 for j in range(len(lcp) + 1):
                     D.increment_counter(read[i + j: i + j + D.k])
 
-                i = i + len(lcp)
+                i += len(lcp) + 1
             
             else:
                 i = i + 1
@@ -267,17 +284,17 @@ def join(x: str, D: cDBG):
 
 def extendkmerDBG(x: str, D: cDBG):
     i = []
-    xs = ''
+
     for a in 'ACTG':
         xs = x[1:] + a # suffix of x = prefix of successor
-        if find(xs, D):
+        if find(xs, D) != (-1, -1):
             i.append(xs)
     j = []
     if len(i) == 1:
         xe = i[0]
         for a in 'ACTG':
             xp = a + xe[:-1]
-            if find(xp, D):
+            if find(xp, D) != (-1, -1):
                 j.append(xp)
         if (len(j) == 1):
             return xe 
