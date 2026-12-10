@@ -363,7 +363,7 @@ def color_container_index(color_graph: ccDBG.ccDBG, unitig: str):
 
 def populate_color_container(list_of_reads: list[list[str]], k: int, color_graph: ccDBG.ccDBG):
     for dataset in list_of_reads:
-
+        return 17
 
 
 def read_fna(filename: str):
