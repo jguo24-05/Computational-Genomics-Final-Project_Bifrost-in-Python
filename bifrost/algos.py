@@ -109,7 +109,7 @@ def find_logic(x: str, k: int, g:int, U, M):
 
 
 def find_ccdbg(x: str, D: ccDBG.ccDBG):
-    return find_logic(x, len(x), kmer.MINIMIZER_LEN, D.U, D.M)
+    return find_logic(x, D.k, kmer.MINIMIZER_LEN, D.U, D.M)
 
 
 
@@ -313,18 +313,20 @@ def extendkmerDBG(x: str, D: cDBG):
 
 # algorithm 8: ccdBG construction
 # associates unitigs to container indices in ccDBG.O
-def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
+def associate_colors(color_graph, k, hash_set, num_colors):
     num_unitigs = len(color_graph.U)
     B = [0] * num_unitigs
-    h_e = lambda: None
-    color_graph.H = [h_e for i in range(num_unitigs)]
+    h_e = lambda x: None
+    color_graph.H = [h_e for _ in range(num_unitigs)]
+    color_graph.O = [None for _ in range(num_unitigs)]
+    color_graph.K = {}
 
     ib = 0  # next free index
     for iu in range(num_unitigs):
         unitig = color_graph.U[iu]
         if (unitig is None):
             continue
-        x = unitig[0:k]
+        x = unitig[:k]
 
         for h in hash_set:
             v = h(x) % num_unitigs 
@@ -332,7 +334,10 @@ def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
             if (B[v] == 0):
                 B[v] = 1
                 color_graph.H[iu] = h
-                color_graph.O[v] = [0] * (len(unitig) - k + 1)
+                color_graph.O[v] = [
+                    [0] * num_colors
+                    for _ in range(len(unitig) - k + 1)
+                ]
                 break 
 
         if (color_graph.H[iu] == h_e):
@@ -343,7 +348,10 @@ def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
                 ib = ib + 1
 
             B[ib] = 1
-            color_graph.O[ib] = [0] * (len(unitig) - k + 1)
+            color_graph.O[ib] = [
+                    [0] * num_colors
+                    for _ in range(len(unitig) - k + 1)
+                ]
             color_graph.K[x] = ib
 
 
@@ -351,25 +359,34 @@ def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
 #   first query the hash function at H[uid] on the first kmer in the unitig
 #   if none, looks at K[unitig]
 def color_container_index(color_graph: ccDBG.ccDBG, uid: int):
+    if uid < 0 or uid >= len(color_graph.U):
+        return None
+    
     unitig = color_graph.U[uid]
+    
     if (unitig is None):
         return 
     
-    x = unitig[0:color_graph.k]
+    x = unitig[:color_graph.k]
     hash_fx = color_graph.H[uid]
     container_idx = hash_fx(x)
 
     if (container_idx is None):
-        return color_graph.K[unitig]
-    return container_idx
+        return color_graph.K.get(x)
+    
+    return container_idx % len(color_graph.U)
 
 
 def populate_color_containers(list_of_reads: list[list[str]], k: int, color_graph: ccDBG.ccDBG):
-    for d_idx in range(len(list_of_reads)):
-        dataset = list_of_reads[d_idx]
+    for d_idx, dataset in enumerate(list_of_reads):
         for read in dataset:
             for i in range(len(read) - k + 1):
-                (pos, uid) = find_ccdbg(read[i:i+k], color_graph)
+                x = read[i:i + k]
+                if not set(x).issubset("ACGT"):
+                    continue
+                (pos, uid) = find_ccdbg(x, color_graph)
+                if pos == -1 or uid == -1:
+                    continue
                 container_idx = color_container_index(color_graph, uid)
                 if (container_idx is None):
                     continue
@@ -386,19 +403,25 @@ def read_fna(filename: str):
                 line = f.readline()
         return reads
 
+def color_hash(x, seed):
+    return kmer.mix64(
+        kmer.encode_2bit(x),
+        seed=seed
+    )
 
 def build_ccDBG(list_of_reads, k, nb_elems, bits_per_elem):
     bbf = filter_reads(list_of_reads, k, nb_elems, bits_per_elem, g = kmer.MINIMIZER_LEN)
     cdbg = cDBG(k, g = kmer.MINIMIZER_LEN)
     insert_cdbg(list_of_reads, bbf, cdbg)
+    remove_fp(cdbg)
     color_graph = ccDBG.ccDBG(k, cdbg.U, cdbg.M)
 
     hash_set = []
     for i in range(len(cdbg.U)):
         seed = secrets.randbits(64)
-        hash_set.append(partial(kmer.mix64, seed=seed))
+        hash_set.append(partial(color_hash, seed=seed))
 
-    associate_colors(color_graph, k, hash_set)
+    associate_colors(color_graph, k, hash_set, len(list_of_reads))
     populate_color_containers(list_of_reads, k, color_graph)
 
     return color_graph

@@ -1,5 +1,6 @@
 import pytest
 import random
+from collections import Counter
 
 from bifrost import BBF
 from bifrost.cDBG import cDBG
@@ -23,7 +24,11 @@ from bifrost.algos import (
     remove_fp,
     join,
     extendkmerDBG,
-    associate_colors
+    associate_colors,
+    color_container_index,
+    populate_color_containers,
+    find_ccdbg,
+    build_ccDBG
 )
 
 K = 3
@@ -58,6 +63,9 @@ def fixed_seed():
 
     random.setstate(state)
 
+@pytest.fixture
+def color_graph():
+    return ccDBG(K, [], {})
 
 # Algorithm 1: Construct Blocked Bloom Filters
 def test_filter_configuration():
@@ -147,7 +155,7 @@ def test_filter_read_order():
     reads = [["AACTG", "AACT"]]
 
     bbf1 = make_bbf(reads)
-    bbf2 = make_bbf(reads[::-1])
+    bbf2 = make_bbf([reads[0][::-1]])
 
     for x in ["AAC", "ACT"]:
         assert BBF.may_contain(bbf1, x)
@@ -626,9 +634,519 @@ def test_associate_colors_collision(graph):
     assert color_graph.H[0]("AAC") == 0
     assert color_graph.K["CCC"] == 1
 
-# TODO rest of the tests
+
+def test_associate_colors_empty(color_graph):
+    associate_colors(color_graph, K, [], 2)
+
+    assert color_graph.O == []
+    assert color_graph.H == []
+    assert color_graph.K == {}
+
+
+def test_associate_colors_single_unitig(graph):
+    insert_unitig(graph, "AACTG")
+
+    color_graph = ccDBG(graph.k, graph.U, graph.M)
+
+    associate_colors(
+        color_graph, K, [lambda x: 0], 2
+    )
+
+    assert len(color_graph.H) == 1
+    assert color_graph.O[0] == [
+        [0, 0],
+        [0, 0],
+        [0, 0]
+    ]
+
+    assert color_graph.K == {}
+
+
+def test_associate_colors_collision(graph):
+    insert_unitig(graph, "AAC")
+    insert_unitig(graph, "CCC")
+
+    color_graph = ccDBG(graph.k, graph.U, graph.M)
+
+    def hash_zero(x):
+        return 0
+
+    associate_colors(
+        color_graph,
+        K,
+        [hash_zero],
+        2
+    )
+
+    assert color_graph.H[0]("AAC") == 0
+    assert color_graph.K["CCC"] == 1
+
+    assert color_container_index(color_graph, 0) == 0
+    assert color_container_index(color_graph, 1) == 1
+
+
+def test_associate_colors_multiple_hashes(graph):
+    insert_unitig(graph, "AAC")
+    insert_unitig(graph, "CCC")
+
+    color_graph = ccDBG(graph.k, graph.U, graph.M)
+
+    associate_colors(
+        color_graph,
+        K,
+        [lambda x: 0, lambda x: 1],
+        2
+    )
+
+    assert color_container_index(color_graph, 0) == 0
+    assert color_container_index(color_graph, 1) == 1
+
+    # no fallback needed
+    assert color_graph.K == {}
+
+
+def test_associate_colors_no_hashes(graph):
+    insert_unitig(graph, "AAC")
+    insert_unitig(graph, "CCC")
+
+    color_graph = ccDBG(graph.k, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 2)
+
+    assert color_graph.K == {
+        "AAC": 0,
+        "CCC": 1
+    }
+
+    assert color_container_index(color_graph, 0) == 0
+    assert color_container_index(color_graph, 1) == 1
+
+
+def test_associate_colors_deleted_unitig(graph):
+    insert_unitig(graph, "AAC")
+    insert_unitig(graph, "CCC")
+
+    graph.remove("AAC")
+
+    color_graph = ccDBG(graph.k, graph.U, graph.M)
+
+    associate_colors(
+        color_graph, K, [lambda x: 0], 2
+    )
+
+    assert color_container_index(color_graph, 0) is None
+    assert color_container_index(color_graph, 1) == 0
+
+
+def test_associate_colors_container_dimensions(graph):
+    insert_unitig(graph, "AACTG")
+    insert_unitig(graph, "CCC")
+
+    color_graph = ccDBG(graph.k, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 3)
+
+    for uid, unitig in enumerate(color_graph.U):
+
+        idx = color_container_index(color_graph, uid)
+
+        container = color_graph.O[idx]
+
+        # one row per k-mer
+        assert len(container) == len(unitig) - K + 1
+
+        # one column per dataset
+        for row in container:
+            assert len(row) == 3
+            assert row == [0, 0, 0]
+
+
+def test_associate_colors_independent_rows(graph):
+    insert_unitig(graph, "AACTG")
+
+    color_graph = ccDBG(graph.k, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 2)
+
+    color_graph.O[0][0][0] = 1
+
+    # changing one row should not change other rows
+    assert color_graph.O[0] == [
+        [1, 0],
+        [0, 0],
+        [0, 0]
+    ]
+
+
+def test_color_container_index_modulo(graph):
+    insert_unitig(graph, "AAC")
+    insert_unitig(graph, "CCC")
+
+    color_graph = ccDBG(graph.k, graph.U, graph.M)
+
+    associate_colors(
+        color_graph, K, [lambda x: 101], 2
+    )
+
+    # 101 % 2 = 1
+    assert color_container_index(color_graph, 0) == 1
+
+
+def test_color_container_index_invalid(color_graph):
+    assert color_container_index(color_graph, -1) is None
+    assert color_container_index(color_graph, 0) is None
+
+
+# Population of Color Containers
+
+def test_populate_single_dataset():
+    graph = cDBG(K)
+
+    insert_unitig(graph, "AACTG")
+
+    color_graph = ccDBG(K, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 1)
+
+    populate_color_containers(
+        [["AACTG"]],
+        K,
+        color_graph
+    )
+
+    assert color_graph.O[0] == [
+        [1],
+        [1],
+        [1]
+    ]
+
+
+def test_populate_multiple_datasets():
+    graph = cDBG(K)
+
+    insert_unitig(graph, "AACTG")
+
+    color_graph = ccDBG(K, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 2)
+
+    reads = [
+        ["AACTG"],
+        ["ACTG"]
+    ]
+
+    populate_color_containers(
+        reads, K, color_graph
+    )
+
+    assert color_graph.O[0] == [
+        [1, 0],
+        [1, 1],
+        [1, 1]
+    ]
+
+
+def test_populate_reverse_complement():
+    graph = cDBG(K)
+
+    insert_unitig(graph, "AACTG")
+
+    color_graph = ccDBG(K, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 2)
+
+    reads = [
+        ["AACTG"],
+        ["CAGTT"]
+    ]
+
+    populate_color_containers(
+        reads, K, color_graph
+    )
+
+    assert color_graph.O[0] == [
+        [1, 1],
+        [1, 1],
+        [1, 1]
+    ]
+
+
+def test_populate_missing_kmer():
+    graph = cDBG(K)
+
+    insert_unitig(graph, "AAC")
+
+    color_graph = ccDBG(K, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 2)
+
+    populate_color_containers(
+        [["AAC"], ["CCC"]],
+        K,
+        color_graph
+    )
+
+    assert color_graph.O[0] == [[1, 0]]
+
+
+def test_populate_repeated_reads():
+    graph = cDBG(K)
+
+    insert_unitig(graph, "AAC")
+
+    color_graph = ccDBG(K, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 1)
+
+    populate_color_containers(
+        [["AAC", "AAC", "AAC"]],
+        K,
+        color_graph
+    )
+
+    # color represents presence, not occurrence count
+    assert color_graph.O[0] == [[1]]
+
+
+def test_populate_invalid_nucleotides():
+    graph = cDBG(K)
+
+    insert_unitig(graph, "AAC")
+
+    color_graph = ccDBG(K, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 2)
+
+    populate_color_containers(
+        [["AAC"], ["AAN"]],
+        K,
+        color_graph
+    )
+
+    assert color_graph.O[0] == [[1, 0]]
+
+
+def test_populate_empty_dataset():
+    graph = cDBG(K)
+
+    insert_unitig(graph, "AAC")
+
+    color_graph = ccDBG(K, graph.U, graph.M)
+
+    associate_colors(color_graph, K, [], 2)
+
+    populate_color_containers(
+        [["AAC"], []],
+        K,
+        color_graph
+    )
+
+    assert color_graph.O[0] == [[1, 0]]
+
 
 # Full Implementation
+
+def test_build_ccdbg_empty():
+    graph = make_ccdbg([])
+
+    assert active_unitigs(graph) == []
+    assert graph.M == {}
+    assert graph.O == []
+
+
+def test_build_ccdbg_short_reads():
+    graph = make_ccdbg([
+        ["A", "AC", ""]
+    ])
+
+    assert graph_kmers(graph) == set()
+
+
+def test_build_ccdbg_singleton():
+    graph = make_ccdbg([
+        ["AAC"]
+    ])
+
+    assert graph_kmers(graph) == set()
+
+
+def test_build_ccdbg_repeated_kmer():
+    graph = make_ccdbg([
+        ["AAC", "AAC"]
+    ])
+
+    assert graph_kmers(graph) == {"AAC"}
+    assert get_kmer_colors(graph, "AAC") == {0}
+
+
+def test_build_ccdbg_linear_unitig():
+    graph = make_ccdbg([
+        ["AACTG", "AACTG"]
+    ])
+
+    assert graph_kmers(graph) == {
+        "AAC", "ACT", "CAG"
+    }
+
+    assert len(active_unitigs(graph)) == 1
+
+    for x in ["AAC", "ACT", "CTG"]:
+        assert get_kmer_colors(graph, x) == {0}
+
+
+def test_build_ccdbg_shared_kmer():
+    graph = make_ccdbg([
+        ["AAC"],
+        ["AAC"]
+    ])
+
+    assert graph_kmers(graph) == {"AAC"}
+    assert get_kmer_colors(graph, "AAC") == {0, 1}
+
+
+def test_build_ccdbg_disconnected_unitigs():
+    graph = make_ccdbg([
+        ["AAC", "AAC"],
+        ["CCC", "CCC"]
+    ])
+
+    assert graph_kmers(graph) == {"AAC", "CCC"}
+    assert len(active_unitigs(graph)) == 2
+
+    assert get_kmer_colors(graph, "AAC") == {0}
+    assert get_kmer_colors(graph, "CCC") == {1}
+
+
+def test_build_ccdbg_reverse_complement():
+    graph = make_ccdbg([
+        ["AACTG"],
+        ["CAGTT"]
+    ])
+
+    assert graph_kmers(graph) == {
+        "AAC", "ACT", "CAG"
+    }
+
+    for x in ["AAC", "ACT", "CTG"]:
+        assert get_kmer_colors(graph, x) == {0, 1}
+
+        assert get_kmer_colors(
+            graph,
+            reverse_complement(x)
+        ) == {0, 1}
+
+
+def test_build_ccdbg_multiple_colors():
+    graph = make_ccdbg([
+        ["AACTG", "AACTG"],
+        ["ACTGA", "ACTGA"]
+    ])
+
+    assert graph_kmers(graph) == {
+        "AAC", "ACT", "CAG", "TCA"
+    }
+
+    assert get_kmer_colors(graph, "AAC") == {0}
+    assert get_kmer_colors(graph, "ACT") == {0, 1}
+    assert get_kmer_colors(graph, "CTG") == {0, 1}
+    assert get_kmer_colors(graph, "TGA") == {1}
+
+
+def test_build_ccdbg_three_colors():
+    graph = make_ccdbg([
+        ["AAC"],
+        ["AAC"],
+        ["AAC"]
+    ])
+
+    assert get_kmer_colors(graph, "AAC") == {
+        0, 1, 2
+    }
+
+
+def test_build_ccdbg_missing_query():
+    graph = make_ccdbg([
+        ["AAC", "AAC"]
+    ])
+
+    assert find_ccdbg("CCC", graph) == (-1, -1)
+    assert get_kmer_colors(graph, "CCC") == set()
+
+
+def test_build_ccdbg_invalid_query_length():
+    graph = make_ccdbg([
+        ["AAC", "AAC"]
+    ])
+
+    assert find_ccdbg("AA", graph) == (-1, -1)
+    assert find_ccdbg("AACC", graph) == (-1, -1)
+
+
+def test_build_ccdbg_unique_containers():
+    graph = make_ccdbg([
+        ["AAC", "AAC"],
+        ["CCC", "CCC"]
+    ])
+
+    indices = []
+
+    for uid, unitig in enumerate(graph.U):
+
+        if unitig is None:
+            continue
+
+        idx = color_container_index(graph, uid)
+
+        assert idx is not None
+        assert 0 <= idx < len(graph.O)
+
+        indices.append(idx)
+
+    assert len(indices) == len(set(indices))
+
+
+def test_build_ccdbg_ground_truth():
+
+    reads = [
+        ["AACTG", "AACTG", "AAC"],
+        ["ACTGA", "ACTGA"],
+        ["CCC", "CCC"]
+    ]
+
+    counts = Counter()
+    expected_colors = {}
+
+    # calculate expected results directly from input
+    for color, dataset in enumerate(reads):
+
+        for read in dataset:
+
+            for x in iter_canonical_kmers(read, K):
+
+                counts[x] += 1
+
+                if x not in expected_colors:
+                    expected_colors[x] = set()
+
+                expected_colors[x].add(color)
+
+    # only repeated k-mers should remain
+    expected_kmers = {
+        x for x, count in counts.items()
+        if count >= 2
+    }
+
+    graph = make_ccdbg(reads)
+
+    # verify k-mer membership
+    assert graph_kmers(graph) == expected_kmers
+
+    # verify color membership
+    for x in expected_kmers:
+
+        assert get_kmer_colors(
+            graph, x
+        ) == expected_colors[x]
 
 
 ############################################################
@@ -771,4 +1289,33 @@ def test_join_unitigs(graph):
 
     assert graph_kmers(graph) == {
         "AAC", "ACT", "CAG"
+    }
+
+def make_ccdbg(reads):
+    return build_ccDBG(
+        reads,
+        K,
+        NB_ELEMS,
+        BITS_PER_ELEM
+    )
+
+
+def get_kmer_colors(graph, x):
+
+    pos, uid = find_ccdbg(x, graph)
+
+    if pos == -1 or uid == -1:
+        return set()
+
+    idx = color_container_index(graph, uid)
+
+    if idx is None:
+        return set()
+
+    return {
+        color
+        for color, value in enumerate(
+            graph.O[idx][pos]
+        )
+        if value == 1
     }
