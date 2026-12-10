@@ -61,7 +61,7 @@ def fixed_seed():
 
 # Algorithm 1: Construct Blocked Bloom Filters
 def test_filter_configuration():
-    bbf = make_bbf([])
+    bbf = make_bbf([[]])
 
     assert bbf.g == G
     assert bbf.nb_bits_per_elem == BITS_PER_ELEM
@@ -74,7 +74,7 @@ def test_filter_configuration():
     assert bbf.blocks == expected_blocks
 
 def test_filter_empty_reads():
-    bbf = make_bbf([])
+    bbf = make_bbf([[]])
 
     assert not BBF.may_contain(bbf, "AAC")
 
@@ -83,7 +83,7 @@ def test_filter_empty_reads():
 
 def test_filter_short_reads():
     # k = 3, so none of these reads contain a valid k-mer
-    bbf = make_bbf(["A", "AC", ""])
+    bbf = make_bbf([["A", "AC", ""]])
 
     assert not BBF.may_contain(bbf, "AAC")
 
@@ -91,19 +91,19 @@ def test_filter_short_reads():
         assert block.bits_occupancy == 0
 
 def test_filter_single_occurrence():
-    bbf = make_bbf(["AAC"])
+    bbf = make_bbf([["AAC"]])
 
     # AAC should be inserted into bbf1 not bbf2
     assert not BBF.may_contain(bbf, "AAC")
 
 def test_filter_double_occurrence():
-    bbf = make_bbf(["AAC", "AAC"])
+    bbf = make_bbf([["AAC", "AAC"]])
 
     # works since AAC is inserted into bbf2 and bbf1
     assert BBF.may_contain(bbf, "AAC")
 
 def test_filter_mixed_occurrences():
-    reads = ["AACTG", "AACT"]
+    reads = [["AACTG", "AACT"]]
 
     bbf = make_bbf(reads)
 
@@ -112,7 +112,7 @@ def test_filter_mixed_occurrences():
     assert not BBF.may_contain(bbf, "CAG")
 
 def test_filter_reverse_complements():
-    reads = ["AAC", "GTT"]
+    reads = [["AAC", "GTT"]]
 
     bbf = make_bbf(reads)
 
@@ -120,12 +120,12 @@ def test_filter_reverse_complements():
     assert BBF.may_contain(bbf, "GTT")
 
 def test_filter_repeated_kmers_in_read():
-    bbf = make_bbf(["AAAAA"])
+    bbf = make_bbf([["AAAAA"]])
 
     assert BBF.may_contain(bbf, "AAA")
 
 def test_filter_invalid_nucleotides():
-    reads = ["AAN", "AAN", "AAC", "AAC"]
+    reads = [["AAN", "AAN", "AAC", "AAC"]]
 
     bbf = make_bbf(reads)
 
@@ -137,14 +137,14 @@ def test_skip_invalid_kmers():
     assert result == ["AAC", "ACT"]
 
 def test_filter_lowercase_reads():
-    reads = ["aac", "AAC"]
+    reads = [["aac", "AAC"]]
 
     bbf = make_bbf(reads)
 
     assert BBF.may_contain(bbf, "AAC")
 
 def test_filter_read_order():
-    reads = ["AACTG", "AACT"]
+    reads = [["AACTG", "AACT"]]
 
     bbf1 = make_bbf(reads)
     bbf2 = make_bbf(reads[::-1])
@@ -368,7 +368,7 @@ def test_extend_self_loop():
 
 # Algorithm 6: Initial cdBG Construction
 def test_construct_kmer_counts(graph):
-    reads = ["AACTG", "AACTG", "AACT"]
+    reads = [["AACTG", "AACTG", "AACT"]]
 
     bbf = make_bbf(reads)
 
@@ -381,7 +381,7 @@ def test_construct_kmer_counts(graph):
     }
 
 def test_construct_empty_reads(graph):
-    construct_graph([], graph)
+    construct_graph([[]], graph)
 
     assert graph.U == []
     assert graph.M == {}
@@ -389,19 +389,19 @@ def test_construct_empty_reads(graph):
 
 
 def test_construct_short_reads(graph):
-    construct_graph(["A", "AC", ""], graph)
+    construct_graph([["A", "AC", ""]], graph)
 
     assert active_unitigs(graph) == []
 
 
 def test_construct_single_occurrence(graph):
-    construct_graph(["AAC"], graph)
+    construct_graph([["AAC"]], graph)
 
     assert active_unitigs(graph) == []
 
 
 def test_construct_single_kmer(graph):
-    construct_graph(["AAC", "AAC"], graph)
+    construct_graph([["AAC", "AAC"]], graph)
 
     assert len(active_unitigs(graph)) == 1
     assert graph_kmers(graph) == {"AAC"}
@@ -409,7 +409,7 @@ def test_construct_single_kmer(graph):
 
 
 def test_construct_linear_unitig(graph):
-    construct_graph(["AACTG", "AACTG"], graph)
+    construct_graph([["AACTG", "AACTG"]], graph)
 
     assert len(active_unitigs(graph)) == 1
     assert active_unitigs(graph)[0] in [
@@ -428,7 +428,7 @@ def test_construct_linear_unitig(graph):
 
 
 def test_construct_reverse_complements(graph):
-    construct_graph(["AAC", "GTT"], graph)
+    construct_graph([["AAC", "GTT"]], graph)
 
     assert len(active_unitigs(graph)) == 1
     assert graph_kmers(graph) == {"AAC"}
@@ -436,7 +436,7 @@ def test_construct_reverse_complements(graph):
 
 
 def test_construct_disconnected_unitigs(graph):
-    reads = ["AAC", "AAC", "CCC", "CCC"]
+    reads = [["AAC", "AAC", "CCC", "CCC"]]
 
     construct_graph(reads, graph)
 
@@ -449,7 +449,7 @@ def test_construct_disconnected_unitigs(graph):
     }
 
 def test_construct_reverse_complement_unitig(graph):
-    reads = ["AACTG", "CAGTT"]
+    reads = [["AACTG", "CAGTT"]]
 
     construct_graph(reads, graph)
 
@@ -612,7 +612,7 @@ def test_associate_colors_collision(graph):
     insert_unitig(graph, "AAC")
     insert_unitig(graph, "CCC")
 
-    color_graph = ccDBG(graph.U, graph.M)
+    color_graph = ccDBG(graph.k, graph.U, graph.M)
 
     def hash_zero(x):
         return 0

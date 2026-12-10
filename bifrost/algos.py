@@ -10,17 +10,18 @@ import secrets
 # bbf2 gets every k-mer seen more than or equal to twice
 # nb_elem is the estimated number of distinct k-mers
 # this returns bbf2 and discards bbf1
-def filter_reads(reads, k, nb_elems, bits_per_elem, g = kmer.MINIMIZER_LEN):
+def filter_reads(list_of_reads, k, nb_elems, bits_per_elem, g = kmer.MINIMIZER_LEN):
     bbf1 = BBF.BlockedBloomFilter(g, nb_elems, bits_per_elem)
     bbf2 = BBF.BlockedBloomFilter(g, nb_elems, bits_per_elem)
 
-    for r in reads:
-        for x in kmer.iter_canonical_kmers(r, k):
-            b = BBF.may_contain(bbf1, x)
-            if b:
-                insert(bbf2, x)
-            else:
-                insert(bbf1, x)
+    for dataset in list_of_reads:
+        for read in dataset:
+            for x in kmer.iter_canonical_kmers(read, k):
+                b = BBF.may_contain(bbf1, x)
+                if b:
+                    insert(bbf2, x)
+                else:
+                    insert(bbf1, x)
     return bbf2
 
 #############################################################################################################################################
@@ -84,32 +85,16 @@ def insert_unitig(D: cDBG, u: str) -> int:
 
 # algorithm 4: query/search k-mer x in D using minimizers
 def find(x: str, D: cDBG):
-    if len(x) != D.k:
-        return (-1, -1)
-    for query in (x, kmer.reverse_complement(x)):
-        minh, rel_positions = kmer.minimizer_info(query, D.g)
-        for uid, m_pos in D.M.get(minh, []):
-            u = D.U[uid]
-
-            if u is None:
-                continue
-
-            for rel_pos in rel_positions:
-                p = m_pos - rel_pos
-
-                if 0 <= p <= len(u) - D.k:
-                    if u[p:p + D.k] == query:
-                        return (p, uid)
-    return (-1, -1)
+    return find_logic(x, D.k, D.g, D.U, D.M)
 
 
-def find_ccdbg(k: int, x: str, D: ccDBG.ccDBG, g: int):
+def find_logic(x: str, k: int, g:int, U, M):
     if len(x) != k:
         return (-1, -1)
     for query in (x, kmer.reverse_complement(x)):
         minh, rel_positions = kmer.minimizer_info(query, g)
-        for uid, m_pos in D.M.get(minh, []):
-            u = D.U[uid]
+        for uid, m_pos in M.get(minh, []):
+            u = U[uid]
 
             if u is None:
                 continue
@@ -121,6 +106,10 @@ def find_ccdbg(k: int, x: str, D: ccDBG.ccDBG, g: int):
                     if u[p:p + k] == query:
                         return (p, uid)
     return (-1, -1)
+
+
+def find_ccdbg(x: str, D: ccDBG.ccDBG):
+    return find_logic(x, len(x), kmer.MINIMIZER_LEN, D.U, D.M)
 
 
 
@@ -164,49 +153,50 @@ def extendkmer(x: str, bbf: BBF.BlockedBloomFilter):
 #############################################################################################################################################
 
 # algorithm 6: build initial cdBG
-def insert_cdbg(F: list, bbf: BBF.BlockedBloomFilter, D: cDBG):
-    for read in F:
-        i = 0
+def insert_cdbg(F: list[list[str]], bbf: BBF.BlockedBloomFilter, D: cDBG):
+    for dataset in F:
+        for read in dataset:
+            i = 0
 
-        # for all k-mer positions in read
-        while i <= len(read) - D.k:
+            # for all k-mer positions in read
+            while i <= len(read) - D.k:
 
-            # get k-mer starting at position i in read
-            x = read[i: i + D.k]
+                # get k-mer starting at position i in read
+                x = read[i: i + D.k]
 
-            if BBF.may_contain(bbf, x):
+                if BBF.may_contain(bbf, x):
 
-                # search unitig associated to x
-                t = find(x, D)
-
-                if t == (-1, -1):
-                    u = extend(x, bbf)
-                    insert_unitig(D, u)
+                    # search unitig associated to x
                     t = find(x, D)
 
-                p, id_u = t
+                    if t == (-1, -1):
+                        u = extend(x, bbf)
+                        insert_unitig(D, u)
+                        t = find(x, D)
 
-                # suffix of read starting at x
-                suffix_read = read[i + D.k:]
+                    p, id_u = t
 
-                # suffix of unitig starting at x
-                unitig = D.U[id_u]
-                if unitig is None:
-                    raise ValueError(f"No unitig stored for id_u={id_u}")
-                suffix_u = unitig[p + D.k:]
+                    # suffix of read starting at x
+                    suffix_read = read[i + D.k:]
 
-                # longest common prefix of suffix_read and suffix_u
-                lcp = LCP(suffix_read, suffix_u)
+                    # suffix of unitig starting at x
+                    unitig = D.U[id_u]
+                    if unitig is None:
+                        raise ValueError(f"No unitig stored for id_u={id_u}")
+                    suffix_u = unitig[p + D.k:]
 
-                # update counters for x and matching k-mers
-                # work on setting up a list to limit deduplication of k-mers
-                for j in range(len(lcp) + 1):
-                    D.increment_counter(read[i + j: i + j + D.k])
+                    # longest common prefix of suffix_read and suffix_u
+                    lcp = LCP(suffix_read, suffix_u)
 
-                i += len(lcp) + 1
-            
-            else:
-                i += 1
+                    # update counters for x and matching k-mers
+                    # work on setting up a list to limit deduplication of k-mers
+                    for j in range(len(lcp) + 1):
+                        D.increment_counter(read[i + j: i + j + D.k])
+
+                    i += len(lcp) + 1
+                
+                else:
+                    i += 1
 
 def LCP(suffix_read: str, suffix_u: str) -> str:
     min_len = min(len(suffix_read), len(suffix_u))
@@ -323,8 +313,6 @@ def extendkmerDBG(x: str, D: cDBG):
 
 # algorithm 8: ccdBG construction
 # associates unitigs to container indices in ccDBG.O
-#       to recover the index of unitig i, first try applying the hash function H[i]
-#       if it returns None, look up the index in dictionary K via the first kmer 
 def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
     num_unitigs = len(color_graph.U)
     B = [0] * num_unitigs
@@ -344,6 +332,7 @@ def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
             if (B[v] == 0):
                 B[v] = 1
                 color_graph.H[iu] = h
+                color_graph.O[v] = [0] * (len(unitig) - k + 1)
                 break 
 
         if (color_graph.H[iu] == h_e):
@@ -354,16 +343,37 @@ def associate_colors(color_graph: ccDBG.ccDBG, k, hash_set):
                 ib = ib + 1
 
             B[ib] = 1
+            color_graph.O[ib] = [0] * (len(unitig) - k + 1)
             color_graph.K[x] = ib
 
 
-def color_container_index(color_graph: ccDBG.ccDBG, unitig: str):
-    hash_idx = color_graph
+# finds the index of the color container associated to a given unitig
+#   first query the hash function at H[uid] on the first kmer in the unitig
+#   if none, looks at K[unitig]
+def color_container_index(color_graph: ccDBG.ccDBG, uid: int):
+    unitig = color_graph.U[uid]
+    if (unitig is None):
+        return 
+    
+    x = unitig[0:color_graph.k]
+    hash_fx = color_graph.H[uid]
+    container_idx = hash_fx(x)
+
+    if (container_idx is None):
+        return color_graph.K[unitig]
+    return container_idx
 
 
-def populate_color_container(list_of_reads: list[list[str]], k: int, color_graph: ccDBG.ccDBG):
-    for dataset in list_of_reads:
-        return 17
+def populate_color_containers(list_of_reads: list[list[str]], k: int, color_graph: ccDBG.ccDBG):
+    for d_idx in range(len(list_of_reads)):
+        dataset = list_of_reads[d_idx]
+        for read in dataset:
+            for i in range(len(read) - k + 1):
+                (pos, uid) = find_ccdbg(read[i:i+k], color_graph)
+                container_idx = color_container_index(color_graph, uid)
+                if (container_idx is None):
+                    continue
+                color_graph.O[container_idx][pos][d_idx] = 1
 
 
 def read_fna(filename: str):
@@ -377,11 +387,11 @@ def read_fna(filename: str):
         return reads
 
 
-def build_ccDBG(reads, k, nb_elems, bits_per_elem):
-    bbf = filter_reads(reads, k, nb_elems, bits_per_elem, g = kmer.MINIMIZER_LEN)
+def build_ccDBG(list_of_reads, k, nb_elems, bits_per_elem):
+    bbf = filter_reads(list_of_reads, k, nb_elems, bits_per_elem, g = kmer.MINIMIZER_LEN)
     cdbg = cDBG(k, g = kmer.MINIMIZER_LEN)
-    insert_cdbg(reads, bbf, cdbg)
-    color_graph = ccDBG.ccDBG(cdbg.U, cdbg.M)
+    insert_cdbg(list_of_reads, bbf, cdbg)
+    color_graph = ccDBG.ccDBG(k, cdbg.U, cdbg.M)
 
     hash_set = []
     for i in range(len(cdbg.U)):
@@ -389,6 +399,7 @@ def build_ccDBG(reads, k, nb_elems, bits_per_elem):
         hash_set.append(partial(kmer.mix64, seed=seed))
 
     associate_colors(color_graph, k, hash_set)
+    populate_color_containers(list_of_reads, k, color_graph)
 
     return color_graph
 
