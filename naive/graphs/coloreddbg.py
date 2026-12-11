@@ -18,19 +18,31 @@ class ColoredDBG(DBG):
 
     # functions:
     def build_kmer_index(self):
-        for sample_id, sequence in self.sequences.items():
-            for i in range(len(sequence) - self.k + 1):
-                kmer = sequence[i:i + self.k]
+        for sample_id, sequences in self.sequences.items():
 
-                if kmer not in self.kmer_index:
-                    self.kmer_index[kmer] = []
+            # maintain compatibility with single sequences
+            if isinstance(sequences, str):
+                sequences = [sequences]
+            
+            for sequence in sequences:
+                sequence = sequence.upper()
 
-                self.kmer_index[kmer].append((sample_id, i))
+                for i in range(len(sequence) - self.k + 1):
+                    kmer = sequence[i:i + self.k]
 
-                if kmer not in self.colors:
-                    self.colors[kmer] = set()
+                    if not set(kmer).issubset("ACGT"):
+                        continue
 
-                self.colors[kmer].add(sample_id)
+                    # skip invalid nucleotides
+                    if kmer not in self.kmer_index:
+                        self.kmer_index[kmer] = []
+
+                    self.kmer_index[kmer].append((sample_id, i))
+
+                    if kmer not in self.colors:
+                        self.colors[kmer] = set()
+
+                    self.colors[kmer].add(sample_id)
 
     def get_colors(self, kmer):
         return self.colors.get(kmer, set()).copy()
