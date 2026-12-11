@@ -1,4 +1,5 @@
 import random
+import re
 from pathlib import Path
 
 from bifrost.kmer import load_sequences, simulate_reads
@@ -99,4 +100,36 @@ def load_real_reads(
             sequences[f"{sample}_read_{i}"] = read
 
     return sequences
+
+def load_grouped_real_reads(
+    max_bases=None,
+    read_len=100,
+    coverage=10,
+    seed=42
+):
+    samples = {}
+
+    for i, (sample, path) in enumerate(GENOME_FILES.items()):
+
+        sequences = load_sequences(
+            path,
+            max_bases=max_bases
+        )
+
+        reads = simulate_reads(
+            sequences,
+            read_len=read_len,
+            coverage=coverage,
+            seed=seed + i
+        )
+
+        # remove ambiguous nucleotide regions
+        samples[sample] = [
+            part
+            for read in reads
+            for part in re.split(r"[^ACGT]+", read.upper())
+            if part
+        ]
+
+    return samples
 

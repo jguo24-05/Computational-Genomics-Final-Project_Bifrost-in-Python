@@ -4,6 +4,18 @@ import gc
 import statistics
 import tracemalloc
 from collections import Counter
+import argparse
+import csv
+
+from pathlib import Path
+
+from bifrost.algos import (
+    build_ccDBG,
+    find_ccdbg,
+    color_container_index
+)
+
+from benchmarks.datasets import load_grouped_real_reads
 
 from bifrost.kmer import (
     iter_canonical_kmers, 
@@ -57,33 +69,25 @@ def build_naive(sequences, k):
 
     return graph
 
-def build_bifrost(sequences, k, g):
-    reads = list(sequences.values())
+def build_bifrost(samples, k):
+
+    reads = list(samples.values())
 
     nb_elems = sum(
         max(0, len(read) - k + 1)
-        for read in reads
+        for dataset in reads
+        for read in dataset
     )
 
     bits_per_elem = 16
 
-    # algo 1 - construct blocked bloom filters
-    bbf = filter_reads(
-        reads, 
-        k, 
+    return build_ccDBG(
+        reads,
+        k,
         nb_elems,
-        bits_per_elem, 
-        g
+        bits_per_elem
     )
 
-    # algo 6 - construct compacted de bruijn graph
-    graph = cDBG(k, g)
-    insert_cdbg(reads, bbf, graph)
-
-    # algo 7 - remove false positives from cdbg
-    remove_fp(graph)
-
-    return graph
 
 def get_naive_kmers(graph):
     return {
@@ -150,13 +154,14 @@ def compare_graphs(
     print("Bifrost unitigs:",
           sum(u is not None for u in bifrost_graph.U))
     
-def expected_kmer_counts(sequences, k):
+def expected_kmer_counts(samples, k):
     counts = Counter()
 
-    for sequence in sequences.values():
-        counts.update(
-            iter_canonical_kmers(sequence, k)
-        )
+    for reads in samples.values():
+        for read in reads:
+            counts.update(
+                iter_canonical_kmers(read, k)
+            )
 
     return counts
 
@@ -242,7 +247,27 @@ def query_naive(graph, x):
 
 
 def query_bifrost(graph, x):
-    return find(x, graph) != (-1, -1)
+    return find_ccdbg(x, graph) != (-1, -1)
+
+def query_bifrost_colors(graph, x):
+
+    pos, uid = find_ccdbg(x, graph)
+
+    if pos == -1 or uid == -1:
+        return set()
+
+    idx = color_container_index(graph, uid)
+
+    if idx is None:
+        return set()
+
+    return {
+        color
+        for color, value in enumerate(
+            graph.O[idx][pos]
+        )
+        if value == 1
+    }
 
 def generate_queries(sequences, k, n=10000, seed=42):
     rng = random.Random(seed)
