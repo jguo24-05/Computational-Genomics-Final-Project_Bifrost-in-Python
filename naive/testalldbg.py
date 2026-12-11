@@ -1,5 +1,5 @@
 # test naive
-from graphs import DBG, ColoredDBG, ColoredCompactedDBG
+from naive.graphs import DBG, ColoredDBG, ColoredCompactedDBG
 import unittest
 
 
