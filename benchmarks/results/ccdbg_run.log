@@ -1,0 +1,214 @@
+
+============================================================
+Dataset: reads
+Reference size: 1000 bp
+Number of colors: 2
+Number of reads: 200
+Total input bases: 20000
+
+Input statistics:
+Distinct canonical k-mers: 1873
+Singleton k-mers: 22
+Repeated k-mers: 1851
+
+------------------------------------------------------------
+Implementation: naive
+
+Construction: {'mean': 0.014049966260790825, 'median': 0.0140273068100214, 'std': 0.0002111799897854617, 'min': 0.01385779120028019, 'max': 0.014384152367711067}
+
+Memory: {'mean_retained_mib': 6.219411468505859, 'median_retained_mib': 6.219409942626953, 'mean_peak_mib': 6.348195648193359, 'median_peak_mib': 6.348194122314453, 'std_peak_mib': 1.4675433396660878e-05, 'median_post_cache_mib': 6.218944549560547}
+
+Correctness: {'expected_kmers': 1873, 'actual_kmers': 1873, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 5}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.0006340987980365753, 'median_seconds': 0.0006306078284978867, 'std_seconds': 1.260259365159699e-05, 'min_seconds': 0.0006225928664207458, 'max_seconds': 0.0006539840251207352, 'latency_us': 0.06306078284978867, 'queries_per_second': 15857716.23517597, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.0006038792431354523, 'median_seconds': 0.000584181398153305, 'std_seconds': 4.3630514481012243e-05, 'min_seconds': 0.0005789678543806076, 'max_seconds': 0.0006812922656536102, 'latency_us': 0.058418139815330505, 'queries_per_second': 17117970.602302074, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.002850709855556488, 'median_seconds': 0.002841642126441002, 'std_seconds': 7.429238881929024e-05, 'min_seconds': 0.002784205600619316, 'max_seconds': 0.002965359017252922, 'latency_us': 0.2841642126441002, 'queries_per_second': 3519091.973951147, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.0018289949744939803, 'median_seconds': 0.0018390826880931854, 'std_seconds': 2.61764412516388e-05, 'min_seconds': 0.001793108880519867, 'max_seconds': 0.0018593315035104752, 'latency_us': 0.18390826880931854, 'queries_per_second': 5437493.411657467, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.006146418675780296, 'median_seconds': 0.0060510169714689255, 'std_seconds': 0.0004455959628685245, 'latency_us': 0.6051016971468925, 'queries_per_second': 1652614.766600536, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.0058353528380393985, 'median_seconds': 0.005647307261824608, 'std_seconds': 0.0003374452194048917, 'latency_us': 0.5647307261824608, 'queries_per_second': 1770755.430220573, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.005076733976602554, 'median_seconds': 0.004951315000653267, 'std_seconds': 0.0003757604034725399, 'latency_us': 0.49513150006532675, 'queries_per_second': 2019665.482539612, 'accuracy': 1.0}
+
+------------------------------------------------------------
+Implementation: bifrost
+
+Construction: {'mean': 0.3574282392859459, 'median': 0.35964122600853443, 'std': 0.003503377971132255, 'min': 0.35236004553735256, 'max': 0.36030214838683605}
+
+Memory: {'mean_retained_mib': 2.847138786315918, 'median_retained_mib': 2.8472213745117188, 'mean_peak_mib': 3.1740949630737303, 'median_peak_mib': 3.1741676330566406, 'std_peak_mib': 0.0005995166468590573, 'median_post_cache_mib': 0.23487091064453125}
+
+Correctness: {'expected_kmers': 1851, 'actual_kmers': 1851, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 2}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.03455556258559227, 'median_seconds': 0.03453123942017555, 'std_seconds': 0.00016881596991502574, 'min_seconds': 0.0343511737883091, 'max_seconds': 0.034801239147782326, 'latency_us': 3.4531239420175552, 'queries_per_second': 289592.8489076272, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.03519724681973457, 'median_seconds': 0.0352146290242672, 'std_seconds': 0.00012215942546771008, 'min_seconds': 0.03506627306342125, 'max_seconds': 0.03535640612244606, 'latency_us': 3.5214629024267197, 'queries_per_second': 283972.8907298377, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.2131298091262579, 'median_seconds': 0.2115314733237028, 'std_seconds': 0.0038850448689325048, 'min_seconds': 0.2100913729518652, 'max_seconds': 0.2192592117935419, 'latency_us': 21.15314733237028, 'queries_per_second': 47274.28898817898, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.0349184662103653, 'median_seconds': 0.034916095435619354, 'std_seconds': 1.927920315751316e-05, 'min_seconds': 0.03490089438855648, 'max_seconds': 0.03494959883391857, 'latency_us': 3.4916095435619354, 'queries_per_second': 286400.8668563377, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.04667508415877819, 'median_seconds': 0.04661799594759941, 'std_seconds': 0.00021698277039330704, 'latency_us': 4.661799594759941, 'queries_per_second': 214509.4356102399, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.047161764651536944, 'median_seconds': 0.04701953008770943, 'std_seconds': 0.0002694293235714105, 'latency_us': 4.701953008770943, 'queries_per_second': 212677.58272671315, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.20814800895750524, 'median_seconds': 0.20606596395373344, 'std_seconds': 0.006072999361955579, 'latency_us': 20.606596395373344, 'queries_per_second': 48528.149958065034, 'accuracy': 1.0}
+
+============================================================
+Dataset: reads
+Reference size: 5000 bp
+Number of colors: 2
+Number of reads: 1000
+Total input bases: 100000
+
+Input statistics:
+Distinct canonical k-mers: 9919
+Singleton k-mers: 86
+Repeated k-mers: 9833
+
+------------------------------------------------------------
+Implementation: naive
+
+Construction: {'mean': 0.07851719483733177, 'median': 0.07768489979207516, 'std': 0.0012995758738449485, 'min': 0.07750861532986164, 'max': 0.08045242913067341}
+
+Memory: {'mean_retained_mib': 32.023726081848146, 'median_retained_mib': 32.02372455596924, 'mean_peak_mib': 32.528975105285646, 'median_peak_mib': 32.52897357940674, 'std_peak_mib': 9.947513435672987e-06, 'median_post_cache_mib': 32.02325916290283}
+
+Correctness: {'expected_kmers': 9919, 'actual_kmers': 9919, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 34}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.0011113271117210387, 'median_seconds': 0.0011028964072465897, 'std_seconds': 2.0629870010865683e-05, 'min_seconds': 0.0010898876935243607, 'max_seconds': 0.001143917441368103, 'latency_us': 0.11028964072465897, 'queries_per_second': 9067034.704524305, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.00112442709505558, 'median_seconds': 0.0010969918221235275, 'std_seconds': 6.475757528278001e-05, 'min_seconds': 0.0010904110968112946, 'max_seconds': 0.001239929348230362, 'latency_us': 0.10969918221235275, 'queries_per_second': 9115838.239014642, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.0033089779317378998, 'median_seconds': 0.003305155783891678, 'std_seconds': 7.732035455111649e-05, 'min_seconds': 0.0032262224704027176, 'max_seconds': 0.003422202542424202, 'latency_us': 0.3305155783891678, 'queries_per_second': 3025575.9951579142, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.0014553282409906388, 'median_seconds': 0.0014510154724121094, 'std_seconds': 1.291733134351735e-05, 'min_seconds': 0.0014451798051595688, 'max_seconds': 0.0014776606112718582, 'latency_us': 0.14510154724121094, 'queries_per_second': 6891725.271114032, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.0079551849514246, 'median_seconds': 0.0078966673463583, 'std_seconds': 0.0004984913605333214, 'latency_us': 0.7896667346358299, 'queries_per_second': 1266357.0037063411, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.0076063163578510284, 'median_seconds': 0.007516156882047653, 'std_seconds': 0.00033121627399292336, 'latency_us': 0.7516156882047653, 'queries_per_second': 1330467.1731752977, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.005700058117508888, 'median_seconds': 0.005613507702946663, 'std_seconds': 0.0003087194007072222, 'latency_us': 0.5613507702946663, 'queries_per_second': 1781417.3470806433, 'accuracy': 1.0}
+
+------------------------------------------------------------
+Implementation: bifrost
+
+Construction: {'mean': 1.8866852823644877, 'median': 1.8848124202340841, 'std': 0.013682804349978324, 'min': 1.8749146107584238, 'max': 1.9099485371261835}
+
+Memory: {'mean_retained_mib': 14.733354568481445, 'median_retained_mib': 14.73373031616211, 'mean_peak_mib': 16.36709327697754, 'median_peak_mib': 16.366921424865723, 'std_peak_mib': 0.0018809709983442487, 'median_post_cache_mib': 1.2313232421875}
+
+Correctness: {'expected_kmers': 9833, 'actual_kmers': 9833, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 10}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.05566028915345669, 'median_seconds': 0.05562388710677624, 'std_seconds': 0.00038985374099477195, 'min_seconds': 0.0552259236574173, 'max_seconds': 0.056281158700585365, 'latency_us': 5.562388710677624, 'queries_per_second': 179778.8777473226, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.05533952675759792, 'median_seconds': 0.05530589632689953, 'std_seconds': 0.00011469805510160127, 'min_seconds': 0.055213913321495056, 'max_seconds': 0.055503712967038155, 'latency_us': 5.530589632689953, 'queries_per_second': 180812.54737998394, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.21028578020632266, 'median_seconds': 0.2099335789680481, 'std_seconds': 0.0012698714973626041, 'min_seconds': 0.20914825983345509, 'max_seconds': 0.2124489713460207, 'latency_us': 20.99335789680481, 'queries_per_second': 47634.11384284551, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.0368146076798439, 'median_seconds': 0.0368017852306366, 'std_seconds': 0.00016718041672146634, 'min_seconds': 0.03663787990808487, 'max_seconds': 0.03707801178097725, 'latency_us': 3.6801785230636597, 'queries_per_second': 271725.9485465189, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.06829082742333412, 'median_seconds': 0.06830225139856339, 'std_seconds': 9.738846571127636e-05, 'latency_us': 6.8302251398563385, 'queries_per_second': 146408.05822998585, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.06835919506847858, 'median_seconds': 0.0681502316147089, 'std_seconds': 0.0004781503804364387, 'latency_us': 6.81502316147089, 'queries_per_second': 146734.64437414613, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.21102704666554928, 'median_seconds': 0.21043438650667667, 'std_seconds': 0.004039484045258162, 'latency_us': 21.043438650667667, 'queries_per_second': 47520.7506054754, 'accuracy': 1.0}
+
+============================================================
+Dataset: reads
+Reference size: 10000 bp
+Number of colors: 2
+Number of reads: 2000
+Total input bases: 200000
+
+Input statistics:
+Distinct canonical k-mers: 19887
+Singleton k-mers: 228
+Repeated k-mers: 19659
+
+------------------------------------------------------------
+Implementation: naive
+
+Construction: {'mean': 0.18617952540516852, 'median': 0.18671780824661255, 'std': 0.0023382792650311914, 'min': 0.18275926262140274, 'max': 0.18852048739790916}
+
+Memory: {'mean_retained_mib': 64.2524528503418, 'median_retained_mib': 64.2524528503418, 'mean_peak_mib': 66.25449752807617, 'median_peak_mib': 66.25449752807617, 'std_peak_mib': 0.0, 'median_post_cache_mib': 64.25230026245117}
+
+Correctness: {'expected_kmers': 19887, 'actual_kmers': 19887, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 72}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.002588440850377083, 'median_seconds': 0.0026017706841230392, 'std_seconds': 0.00020254853607425106, 'min_seconds': 0.00237300805747509, 'max_seconds': 0.002863619476556778, 'latency_us': 0.2601770684123039, 'queries_per_second': 3843536.2735938546, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.002741791307926178, 'median_seconds': 0.002736734226346016, 'std_seconds': 7.681637276066387e-05, 'min_seconds': 0.0026466045528650284, 'max_seconds': 0.0028533414006233215, 'latency_us': 0.2736734226346016, 'queries_per_second': 3653990.184261196, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.004453948512673378, 'median_seconds': 0.004419093951582909, 'std_seconds': 6.940869988825079e-05, 'min_seconds': 0.004391977563500404, 'max_seconds': 0.004561243578791618, 'latency_us': 0.44190939515829086, 'queries_per_second': 2262907.30850337, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.0017941378057003022, 'median_seconds': 0.001794682815670967, 'std_seconds': 1.0513507587941699e-05, 'min_seconds': 0.001782471314072609, 'max_seconds': 0.0018076542764902115, 'latency_us': 0.1794682815670967, 'queries_per_second': 5572015.240064223, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.01025562286376953, 'median_seconds': 0.010024087503552437, 'std_seconds': 0.0005888157146681699, 'latency_us': 1.0024087503552437, 'queries_per_second': 997597.0377808553, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.01001727469265461, 'median_seconds': 0.009934481233358383, 'std_seconds': 0.000277932627976625, 'latency_us': 0.9934481233358382, 'queries_per_second': 1006595.0868598568, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.006982396915555, 'median_seconds': 0.00693451426923275, 'std_seconds': 0.0003645622155048879, 'latency_us': 0.693451426923275, 'queries_per_second': 1442062.069778742, 'accuracy': 1.0}
+
+------------------------------------------------------------
+Implementation: bifrost
+
+Construction: {'mean': 3.808298932760954, 'median': 3.8064166381955147, 'std': 0.020499808321358042, 'min': 3.7825448252260685, 'max': 3.8395477887243032}
+
+Memory: {'mean_retained_mib': 29.463246154785157, 'median_retained_mib': 29.463760375976562, 'mean_peak_mib': 32.7313232421875, 'median_peak_mib': 32.73134994506836, 'std_peak_mib': 0.002044713430128662, 'median_post_cache_mib': 2.4707984924316406}
+
+Correctness: {'expected_kmers': 19659, 'actual_kmers': 19659, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 14}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.07203121893107892, 'median_seconds': 0.07209008745849133, 'std_seconds': 0.0003340219680375292, 'min_seconds': 0.07169943675398827, 'max_seconds': 0.07249967567622662, 'latency_us': 7.2090087458491325, 'queries_per_second': 138715.3262334144, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.0735043790191412, 'median_seconds': 0.07349245063960552, 'std_seconds': 0.00016135645899459933, 'min_seconds': 0.07333723269402981, 'max_seconds': 0.07374158687889576, 'latency_us': 7.349245063960552, 'queries_per_second': 136068.3976785357, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.2059466116130352, 'median_seconds': 0.20549742877483368, 'std_seconds': 0.001190705838322631, 'min_seconds': 0.20528144389390945, 'max_seconds': 0.20806473307311535, 'latency_us': 20.549742877483368, 'queries_per_second': 48662.40935285441, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.03689642809331417, 'median_seconds': 0.036883486434817314, 'std_seconds': 0.00010396525268881433, 'min_seconds': 0.03680937923491001, 'max_seconds': 0.03707243874669075, 'latency_us': 3.6883486434817314, 'queries_per_second': 271124.04402638547, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.0853326790034771, 'median_seconds': 0.08541198819875717, 'std_seconds': 0.00020755922030922, 'latency_us': 8.541198819875717, 'queries_per_second': 117079.5834506228, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.08690878637135029, 'median_seconds': 0.08675542660057545, 'std_seconds': 0.00031860110024542704, 'latency_us': 8.675542660057545, 'queries_per_second': 115266.56477686745, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.2144353177398443, 'median_seconds': 0.2073570266366005, 'std_seconds': 0.015432642678136948, 'latency_us': 20.73570266366005, 'queries_per_second': 48226.00016118723, 'accuracy': 1.0}
+
+============================================================
+Dataset: reads
+Reference size: 50000 bp
+Number of colors: 2
+Number of reads: 10000
+Total input bases: 1000000
+
+Input statistics:
+Distinct canonical k-mers: 99870
+Singleton k-mers: 636
+Repeated k-mers: 99234
+
+------------------------------------------------------------
+Implementation: naive
+
+Construction: {'mean': 1.7490771871060133, 'median': 1.7458081264048815, 'std': 0.009679959767250267, 'min': 1.7415055185556412, 'max': 1.766034932807088}
+
+Memory: {'mean_retained_mib': 335.5284814834595, 'median_retained_mib': 335.5284814834595, 'mean_peak_mib': 343.53992557525635, 'median_peak_mib': 343.53992557525635, 'std_peak_mib': 0.0, 'median_post_cache_mib': 335.52835178375244}
+
+Correctness: {'expected_kmers': 99870, 'actual_kmers': 99870, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 287}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.004814351722598076, 'median_seconds': 0.004812624305486679, 'std_seconds': 1.1719598431337849e-05, 'min_seconds': 0.004800109192728996, 'max_seconds': 0.0048312656581401825, 'latency_us': 0.48126243054866796, 'queries_per_second': 2077868.4071805486, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.004556064307689667, 'median_seconds': 0.0045382436364889145, 'std_seconds': 4.6112881931168755e-05, 'min_seconds': 0.004529375582933426, 'max_seconds': 0.004638148471713066, 'latency_us': 0.45382436364889145, 'queries_per_second': 2203495.625399403, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.0060240872204303745, 'median_seconds': 0.006007295101881027, 'std_seconds': 5.2549217070420274e-05, 'min_seconds': 0.005986940115690231, 'max_seconds': 0.006115753203630447, 'latency_us': 0.6007295101881027, 'queries_per_second': 1664642.7103054686, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.0021554224193096163, 'median_seconds': 0.0021598245948553085, 'std_seconds': 1.2022541095727834e-05, 'min_seconds': 0.002134062349796295, 'max_seconds': 0.002162957563996315, 'latency_us': 0.21598245948553085, 'queries_per_second': 4630005.614261432, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.016387562081217767, 'median_seconds': 0.016238432377576828, 'std_seconds': 0.0007564398841427083, 'latency_us': 1.6238432377576828, 'queries_per_second': 615822.9912518344, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.0156449593603611, 'median_seconds': 0.015453975647687912, 'std_seconds': 0.0003970882236576186, 'latency_us': 1.5453975647687912, 'queries_per_second': 647082.6813743629, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.008565035834908485, 'median_seconds': 0.008353132754564285, 'std_seconds': 0.00038505402033032555, 'latency_us': 0.8353132754564285, 'queries_per_second': 1197155.6413413687, 'accuracy': 1.0}
+
+------------------------------------------------------------
+Implementation: bifrost
+
+Construction: {'mean': 20.71989928856492, 'median': 20.701254775747657, 'std': 0.10738932608058788, 'min': 20.62023227289319, 'max': 20.89883747883141}

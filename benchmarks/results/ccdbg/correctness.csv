@@ -1,0 +1,13 @@
+dataset,reference_size,total_bases,num_reads,num_colors,k,repetitions,implementation,expected_kmers,actual_kmers,missing_kmers,extra_kmers,correct,num_unitigs
+reads,1000,20000,200,2,31,5,naive,1873,1873,0,0,True,5
+reads,1000,20000,200,2,31,5,bifrost,1851,1851,0,0,True,2
+reads,5000,100000,1000,2,31,5,naive,9919,9919,0,0,True,34
+reads,5000,100000,1000,2,31,5,bifrost,9833,9833,0,0,True,10
+reads,10000,200000,2000,2,31,5,naive,19887,19887,0,0,True,72
+reads,10000,200000,2000,2,31,5,bifrost,19659,19659,0,0,True,14
+reads,50000,1000000,10000,2,31,5,naive,99870,99870,0,0,True,287
+reads,50000,1000000,10000,2,31,5,bifrost,99234,99234,0,0,True,96
+reads,250000,5000000,50000,2,31,5,naive,499199,499199,0,0,True,1512
+reads,250000,5000000,50000,2,31,5,bifrost,496407,496407,0,0,True,449
+reads,500000,10000000,100000,2,31,5,naive,997215,997215,0,0,True,3321
+reads,500000,10000000,100000,2,31,5,bifrost,990724,990724,0,0,True,1108

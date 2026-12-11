@@ -3,10 +3,10 @@ import random
 import gc
 import statistics
 import tracemalloc
-from collections import Counter
 import argparse
 import csv
 
+from collections import Counter
 from pathlib import Path
 
 from bifrost.algos import (
@@ -15,46 +15,38 @@ from bifrost.algos import (
     color_container_index
 )
 
-from benchmarks.datasets import load_grouped_real_reads
-
 from bifrost.kmer import (
-    iter_canonical_kmers, 
+    iter_canonical_kmers,
     reverse_complement,
-    canonical, 
+    canonical,
     gmer_hash
 )
 
 from naive.graphs import ColoredCompactedDBG
 
-from bifrost.cDBG import cDBG
-from bifrost.algos import (
-    filter_reads,
-    insert_cdbg,
-    remove_fp,
-    find
-)
-
 from benchmarks.datasets import (
     generate_sequences,
     generate_mutated_sequences,
     load_real_sequences,
-    load_real_reads,
+    load_grouped_real_reads
 )
+
+RESULTS_DIR = Path(__file__).resolve().parent / "results" / "ccdbg"
 
 # allows for main to have ease of access to 
 # various datasets for testing
 def select_dataset(dataset, size):
     if dataset == "synthetic":
-        return generate_sequences(size)
+        samples = generate_sequences(size)
 
     elif dataset == "mutated":
-        return generate_mutated_sequences(size)
+        samples = generate_mutated_sequences(size)
 
     elif dataset == "real":
-        return load_real_sequences(size)
+        samples = load_real_sequences(size)
 
     elif dataset == "reads":
-        return load_real_reads(
+        samples = load_grouped_real_reads(
             max_bases=size,
             read_len=100,
             coverage=10,
@@ -63,6 +55,11 @@ def select_dataset(dataset, size):
 
     else:
         raise ValueError("Unknown dataset")
+    
+    return {
+        i: [reads] if isinstance(reads, str) else reads
+        for i, reads in enumerate(samples.values())
+    }
 
 def build_naive(sequences, k):
     graph = ColoredCompactedDBG(k, sequences)
@@ -109,50 +106,34 @@ def get_bifrost_kmers(graph):
 
     return kmers
 
-def compare_graphs(
-    naive_graph,
-    bifrost_graph,
-    sequences,
-    k
-):
-    counts = expected_kmer_counts(sequences, k)
+def verify_graph(graph, implementation, counts):
 
-    # naive retains all valid k-mers
-    expected_naive = set(counts)
+    if implementation == "naive":
+        expected = set(counts)
+        actual = get_naive_kmers(graph)
+        num_unitigs = len(graph.unitigs)
 
-    # bifrost retains repeated k-mers (bbf2)
-    expected_bifrost = {
-        x for x, count in counts.items()
-        if count >= 2
+    elif implementation == "bifrost":
+        expected = {
+            x for x, count in counts.items()
+            if count >= 2
+        }
+        actual = get_bifrost_kmers(graph)
+        num_unitigs = sum(
+            u is not None for u in graph.U
+        )
+
+    else:
+        raise ValueError("Unknown implementation")
+
+    return {
+        "expected_kmers": len(expected),
+        "actual_kmers": len(actual),
+        "missing_kmers": len(expected - actual),
+        "extra_kmers": len(actual - expected),
+        "correct": actual == expected,
+        "num_unitigs": num_unitigs
     }
-
-    naive_kmers = get_naive_kmers(naive_graph)
-    bifrost_kmers = get_bifrost_kmers(bifrost_graph)
-
-    print("\nInput statistics:")
-    print("Distinct canonical k-mers:", len(counts))
-    print("Singleton k-mers:",
-          sum(count == 1 for count in counts.values()))
-    print("Repeated k-mers:", len(expected_bifrost))
-
-    print("\nNaive graph:")
-    print("Expected k-mers:", len(expected_naive))
-    print("Actual k-mers:", len(naive_kmers))
-    print("Missing:", len(expected_naive - naive_kmers))
-    print("Extra:", len(naive_kmers - expected_naive))
-    print("Correct:", naive_kmers == expected_naive)
-
-    print("\nBifrost graph:")
-    print("Expected k-mers:", len(expected_bifrost))
-    print("Actual k-mers:", len(bifrost_kmers))
-    print("Missing:", len(expected_bifrost - bifrost_kmers))
-    print("Extra:", len(bifrost_kmers - expected_bifrost))
-    print("Correct:", bifrost_kmers == expected_bifrost)
-
-    print("\nGraph structure:")
-    print("Naive unitigs:", len(naive_graph.unitigs))
-    print("Bifrost unitigs:",
-          sum(u is not None for u in bifrost_graph.U))
     
 def expected_kmer_counts(samples, k):
     counts = Counter()
@@ -164,6 +145,18 @@ def expected_kmer_counts(samples, k):
             )
 
     return counts
+
+def expected_kmer_colors(samples, k):
+
+    colors = {}
+    for sample_id, reads in samples.items():
+        for read in reads:
+            for x in iter_canonical_kmers(read, k):
+                if x not in colors:
+                    colors[x] = set()
+                colors[x].add(sample_id)
+
+    return colors
 
 # timing comparisons between the implementation of build for
 # both naive and bifrost
@@ -245,6 +238,13 @@ def query_naive(graph, x):
         or reverse_complement(x) in graph.kmer_index
     )
 
+def query_naive_colors(graph, x):
+
+    colors = graph.get_colors(x)
+    colors.update(
+        graph.get_colors(reverse_complement(x))
+    )
+    return colors
 
 def query_bifrost(graph, x):
     return find_ccdbg(x, graph) != (-1, -1)
@@ -336,7 +336,7 @@ def benchmark_queries(
         gmer_hash.cache_clear()
         gc.collect()
 
-        # Populate cache before timing if requested
+        # populate cache before timing if requested
         if warm_cache:
             for x in queries:
                 query_function(graph, x)
@@ -352,7 +352,7 @@ def benchmark_queries(
 
         times.append(end - start)
 
-        # Check correctness outside timed section
+        # check correctness outside timed section
         correct = sum(
             result == expected
             for result in results
@@ -381,104 +381,265 @@ def benchmark_queries(
         "accuracy":
             statistics.mean(accuracies)
     }
+
+def benchmark_color_queries(
+    graph,
+    query_function,
+    queries,
+    expected_colors,
+    repetitions=5
+):
+    if not queries:
+        return None
+    times = []
+    accuracies = []
+    expected = [
+        expected_colors.get(canonical(x), set())
+        for x in queries
+    ]
+
+    for _ in range(repetitions):
+        gmer_hash.cache_clear()
+        gc.collect()
+        start = time.perf_counter()
+        results = [
+            query_function(graph, x)
+            for x in queries
+        ]
+        end = time.perf_counter()
+        times.append(end - start)
+        correct = sum(
+            actual == truth
+            for actual, truth in zip(results, expected)
+        )
+        accuracies.append(
+            correct / len(queries)
+        )
+
+    median_time = statistics.median(times)
+
+    return {
+        "num_queries": len(queries),
+        "mean_seconds":
+            statistics.mean(times),
+        "median_seconds":
+            median_time,
+        "std_seconds":
+            statistics.stdev(times),
+        "latency_us":
+            median_time / len(queries) * 1e6,
+        "queries_per_second":
+            len(queries) / median_time,
+        "accuracy":
+            statistics.mean(accuracies)
+    }
+
+# csv result saving
+def save_result(filename, result):
+    RESULTS_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    path = RESULTS_DIR / filename
+    write_header = (
+        not path.exists()
+        or path.stat().st_size == 0
+    )
+    with path.open("a", newline="") as f:
+        writer = csv.DictWriter(
+            f,
+            fieldnames=list(result.keys())
+        )
+        if write_header:
+            writer.writeheader()
+        writer.writerow(result)
+
+def get_args():
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--dataset",
+        choices=["synthetic", "mutated", "real", "reads"],
+        default="reads"
+    )
+    parser.add_argument(
+        "--sizes",
+        nargs="+",
+        type=int,
+        default=[1000, 5000, 10000]
+    )
+    parser.add_argument(
+        "--repetitions",
+        type=int,
+        default=5
+    )
+    parser.add_argument(
+        "--queries",
+        type=int,
+        default=10000
+    )
+    parser.add_argument(
+        "--implementation",
+        choices=["naive", "bifrost", "both"],
+        default="both"
+    )
+
+    args = parser.parse_args()
+    if args.repetitions < 2:
+        parser.error("Use at least two repetitions")
+    if args.queries < 1:
+        parser.error("Use at least one query")
+    if any(size < 31 for size in args.sizes):
+        parser.error("Reference sizes must be at least 31")
+
+    return args
+
 # overall performance testing logic
 def main():
+    args = get_args()
     random.seed(42)
-
     k = 31
-    g = 23
 
-    dataset = "reads"
-    sizes = [1000, 5000, 10000, 50000, 100000]
-
-    for size in sizes:
-        sequences = select_dataset(dataset, size)
-
-        print(f"\nDataset: {dataset}")
-        print(f"Reference length: {size} bp")
-        print(f"\nReference length: {size} bp per genome")
-        print("Number of input sequences:", len(sequences))
-        print("Total input bases:",
-            sum(len(s) for s in sequences.values()))
-
-        # construction time
-        naive_time = benchmark_construction(
-            lambda: build_naive(sequences, k)
+    for size in args.sizes:
+        samples = select_dataset(args.dataset, size)
+        num_reads = sum(
+            len(reads)
+            for reads in samples.values()
+        )
+        total_bases = sum(
+            len(read)
+            for reads in samples.values()
+            for read in reads
         )
 
-        bifrost_time = benchmark_construction(
-            lambda: build_bifrost(sequences, k, g)
+        print("\n" + "=" * 60)
+
+        print("Dataset:", args.dataset)
+        print("Reference size:", size, "bp")
+        print("Number of colors:", len(samples))
+        print("Number of reads:", num_reads)
+        print("Total input bases:", total_bases)
+
+        # ground truth
+        counts = expected_kmer_counts(samples, k)
+        expected_colors = expected_kmer_colors(samples, k)
+        queries = generate_queries(samples, k, n=args.queries)
+        num_singletons = sum(
+            count == 1
+            for count in counts.values()
         )
 
-        print("\nConstruction time:")
-        print("Naive:", naive_time)
-        print("Bifrost:", bifrost_time)
+        print("\nInput statistics:")
+        print("Distinct canonical k-mers:", len(counts))
+        print("Singleton k-mers:", num_singletons)
+        print("Repeated k-mers:", len(counts) - num_singletons)
 
-        # memory allocation
-        naive_memory = benchmark_memory(
-            lambda: build_naive(sequences, k)
-        )
+        metadata = {
+            "dataset": args.dataset,
+            "reference_size": size,
+            "total_bases": total_bases,
+            "num_reads": num_reads,
+            "num_colors": len(samples),
+            "k": k,
+            "repetitions": args.repetitions
+        }
 
-        bifrost_memory = benchmark_memory(
-            lambda: build_bifrost(sequences, k, g)
-        )
-
-        print("\nMemory allocation:")
-        print("Naive:", naive_memory)
-        print("Bifrost:", bifrost_memory)
-
-        # graph correctness
-        naive_graph = build_naive(sequences, k)
-        bifrost_graph = build_bifrost(sequences, k, g)
-
-        print("\nGraph comparison:")
-
-        compare_graphs(
-            naive_graph,
-            bifrost_graph,
-            sequences,
-            k
-        )
-
-        # query benchmarking
-        queries = generate_queries(
-            sequences,
-            k,
-            n=10000
-        )
-
-        print("\nQuery performance:")
-
-        for query_type, query_set in queries.items():
-
-            naive_expected = query_type != "negative"
-
-            bifrost_expected = query_type not in {
-                "negative",
-                "singleton"
-            }
-
-            naive_results = benchmark_queries(
-                naive_graph,
+        implementations = [
+            (
+                "naive",
+                lambda: build_naive(samples, k),
                 query_naive,
-                query_set,
-                naive_expected
-            )
-
-            bifrost_results = benchmark_queries(
-                bifrost_graph,
+                query_naive_colors
+            ),
+            (
+                "bifrost",
+                lambda: build_bifrost(samples, k),
                 query_bifrost,
-                query_set,
-                bifrost_expected
+                query_bifrost_colors
             )
+        ]
 
-            print(f"\nQuery type: {query_type}")
-            print("Naive:", naive_results)
-            print("Bifrost:", bifrost_results)
+        for name, builder, query_fn, color_fn in implementations:
+            if args.implementation not in ("both", name):
+                continue
 
-        del naive_graph
-        del bifrost_graph
+            print("\n" + "-" * 60)
+            print("Implementation:", name)
 
+            info = {**metadata, "implementation": name}
+
+            # construction
+            construction = benchmark_construction(builder, repetitions=args.repetitions)
+
+            print("\nConstruction:", construction)
+            save_result("construction.csv",{**info, **construction})
+
+            # memory allocation
+            memory = benchmark_memory(builder, repetitions=args.repetitions)
+
+            print("\nMemory:", memory)
+            save_result("memory.csv", {**info, **memory})
+
+            # graph correctness
+            graph = builder()
+            correctness = verify_graph(graph, name, counts)
+            print("\nCorrectness:", correctness)
+            save_result("correctness.csv", {**info, **correctness})
+
+            if not correctness["correct"]:
+                raise RuntimeError(
+                    f"{name} graph correctness failed"
+                )
+
+            # membership queries
+            for query_type, query_set in queries.items():
+                if not query_set:
+                    continue
+                if name == "naive":
+                    expected = query_type != "negative"
+                else:
+                    expected = query_type not in {
+                        "negative",
+                        "singleton"
+                    }
+
+                result = benchmark_queries(
+                    graph,
+                    query_fn,
+                    query_set,
+                    expected,
+                    repetitions=args.repetitions
+                )
+
+                print(f"\nMembership query: {query_type}", result)
+                save_result("queries.csv", {**info, "query_type": query_type, **result})
+
+            # color queries
+            # singleton queries are excluded because
+            # bifrost intentionally removes singletons.
+            for query_type in [
+                "positive",
+                "reverse_complement",
+                "negative"
+            ]:
+                result = benchmark_color_queries(
+                    graph,
+                    color_fn,
+                    queries[query_type],
+                    expected_colors,
+                    repetitions=args.repetitions
+                )
+                if result is None:
+                    continue
+                print(f"\nColor query: {query_type}", result)
+                save_result("colors.csv",{**info, "query_type": query_type, **result})
+
+            # release graph before next implementation
+            del graph
+
+            gmer_hash.cache_clear()
+            gc.collect()
 
 if __name__ == "__main__":
     main()

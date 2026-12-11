@@ -1,0 +1,139 @@
+
+============================================================
+Dataset: reads
+Reference size: 250000 bp
+Number of colors: 2
+Number of reads: 50000
+Total input bases: 5000000
+
+Input statistics:
+Distinct canonical k-mers: 499199
+Singleton k-mers: 2792
+Repeated k-mers: 496407
+
+------------------------------------------------------------
+Implementation: naive
+
+Construction: {'mean': 10.015669437497854, 'median': 10.02264230325818, 'std': 0.04683511779132246, 'min': 9.966286700218916, 'max': 10.061632581055164}
+
+Memory: {'mean_retained_mib': 1651.4666458129882, 'median_retained_mib': 1651.4666442871094, 'mean_peak_mib': 1683.4725051879882, 'median_peak_mib': 1683.4725036621094, 'std_peak_mib': 1.4675433396660878e-05, 'median_post_cache_mib': 1651.4664611816406}
+
+Correctness: {'expected_kmers': 499199, 'actual_kmers': 499199, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 1512}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.005712900683283806, 'median_seconds': 0.005695872008800507, 'std_seconds': 4.471917356305202e-05, 'min_seconds': 0.005666153505444527, 'max_seconds': 0.005770036950707436, 'latency_us': 0.5695872008800507, 'queries_per_second': 1755657.4277914471, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.005547763407230377, 'median_seconds': 0.005566410720348358, 'std_seconds': 4.683803928221907e-05, 'min_seconds': 0.005490826442837715, 'max_seconds': 0.005602199584245682, 'latency_us': 0.5566410720348358, 'queries_per_second': 1796489.7853197183, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.007573331892490387, 'median_seconds': 0.0075569916516542435, 'std_seconds': 5.38174937719368e-05, 'min_seconds': 0.0075238291174173355, 'max_seconds': 0.007665371522307396, 'latency_us': 0.7556991651654243, 'queries_per_second': 1323277.8942942165, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.0036569856107234954, 'median_seconds': 0.003659021109342575, 'std_seconds': 1.5066451508337225e-05, 'min_seconds': 0.0036316514015197754, 'max_seconds': 0.0036709029227495193, 'latency_us': 0.3659021109342575, 'queries_per_second': 2732971.3880215148, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.01962915249168873, 'median_seconds': 0.019780946895480156, 'std_seconds': 0.000662426960173734, 'latency_us': 1.9780946895480158, 'queries_per_second': 505536.9721600612, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.018384435772895814, 'median_seconds': 0.01824715919792652, 'std_seconds': 0.0004389246617296403, 'latency_us': 1.8247159197926521, 'queries_per_second': 548030.5121213788, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.010034014284610749, 'median_seconds': 0.00977868027985096, 'std_seconds': 0.00039431081859271465, 'latency_us': 0.9778680279850959, 'queries_per_second': 1022632.8823333217, 'accuracy': 1.0}
+
+------------------------------------------------------------
+Implementation: bifrost
+
+Construction: {'mean': 120.9038248423487, 'median': 120.70615913718939, 'std': 0.5504959431193618, 'min': 120.56716150417924, 'max': 121.8757459204644}
+
+Memory: {'mean_retained_mib': 117.49935817718506, 'median_retained_mib': 117.5034646987915, 'mean_peak_mib': 219.1311185836792, 'median_peak_mib': 219.13280391693115, 'std_peak_mib': 0.018044549580358716, 'median_post_cache_mib': 63.877366065979004}
+
+Correctness: {'expected_kmers': 496407, 'actual_kmers': 496407, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 449}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.1618054673075676, 'median_seconds': 0.16134665720164776, 'std_seconds': 0.0012746675413769157, 'min_seconds': 0.1604848112910986, 'max_seconds': 0.1635674573481083, 'latency_us': 16.134665720164776, 'queries_per_second': 61978.352532598205, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.15940123312175275, 'median_seconds': 0.15941878035664558, 'std_seconds': 0.00038050471892219216, 'min_seconds': 0.15902074612677097, 'max_seconds': 0.1599933709949255, 'latency_us': 15.94187803566456, 'queries_per_second': 62727.86667686444, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.21513402163982392, 'median_seconds': 0.21514337696135044, 'std_seconds': 0.0012836361973215709, 'min_seconds': 0.21388358063995838, 'max_seconds': 0.2169028427451849, 'latency_us': 21.514337696135044, 'queries_per_second': 46480.63138748843, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.052650388330221176, 'median_seconds': 0.05270862765610218, 'std_seconds': 0.00028897748841461506, 'min_seconds': 0.05224401317536831, 'max_seconds': 0.05295690894126892, 'latency_us': 5.270862765610218, 'queries_per_second': 189722.26075103058, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.1809349164366722, 'median_seconds': 0.1812303029000759, 'std_seconds': 0.0008219108483772867, 'latency_us': 18.12303029000759, 'queries_per_second': 55178.41023260692, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.17913299836218358, 'median_seconds': 0.1788065806031227, 'std_seconds': 0.0018691485641526544, 'latency_us': 17.88065806031227, 'queries_per_second': 55926.35330461299, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.2169666387140751, 'median_seconds': 0.2166297845542431, 'std_seconds': 0.0014861454175788737, 'latency_us': 21.66297845542431, 'queries_per_second': 46161.70403611349, 'accuracy': 1.0}
+
+============================================================
+Dataset: reads
+Reference size: 500000 bp
+Number of colors: 2
+Number of reads: 100000
+Total input bases: 10000000
+
+Input statistics:
+Distinct canonical k-mers: 997215
+Singleton k-mers: 6491
+Repeated k-mers: 990724
+
+------------------------------------------------------------
+Implementation: naive
+
+Construction: {'mean': 22.128290739282967, 'median': 22.08594560623169, 'std': 0.1979884620686102, 'min': 21.931550804525614, 'max': 22.4482491761446}
+
+Memory: {'mean_retained_mib': 3294.86593875885, 'median_retained_mib': 3294.865937232971, 'mean_peak_mib': 3358.87179813385, 'median_peak_mib': 3358.871796607971, 'std_peak_mib': 9.947513435672987e-06, 'median_post_cache_mib': 3294.865807533264}
+
+Correctness: {'expected_kmers': 997215, 'actual_kmers': 997215, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 3321}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.006079818680882454, 'median_seconds': 0.006088709458708763, 'std_seconds': 3.279559593007677e-05, 'min_seconds': 0.006031179800629616, 'max_seconds': 0.0061080362647771835, 'latency_us': 0.6088709458708763, 'queries_per_second': 1642384.164955821, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.0060499109327793125, 'median_seconds': 0.0060196127742528915, 'std_seconds': 9.366642043743891e-05, 'min_seconds': 0.005983857437968254, 'max_seconds': 0.0062149930745363235, 'latency_us': 0.6019612774252892, 'queries_per_second': 1661236.4241720056, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.008014727756381035, 'median_seconds': 0.007969772443175316, 'std_seconds': 0.00010953836222736106, 'min_seconds': 0.007903257384896278, 'max_seconds': 0.008164450526237488, 'latency_us': 0.7969772443175316, 'queries_per_second': 1254740.9692435085, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.00556471236050129, 'median_seconds': 0.005555128678679466, 'std_seconds': 2.008103859227651e-05, 'min_seconds': 0.005547730252146721, 'max_seconds': 0.0055981650948524475, 'latency_us': 0.5555128678679466, 'queries_per_second': 1800138.3187359655, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.02033585198223591, 'median_seconds': 0.019973324611783028, 'std_seconds': 0.0008021180829818451, 'latency_us': 1.9973324611783028, 'queries_per_second': 500667.7753637778, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.01968969628214836, 'median_seconds': 0.019548267126083374, 'std_seconds': 0.00035060815964744156, 'latency_us': 1.9548267126083376, 'queries_per_second': 511554.2945828143, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.010596821084618568, 'median_seconds': 0.010374216362833977, 'std_seconds': 0.00037650206375845714, 'latency_us': 1.0374216362833977, 'queries_per_second': 963928.2284323063, 'accuracy': 1.0}
+
+------------------------------------------------------------
+Implementation: bifrost
+
+Construction: {'mean': 259.61261141225697, 'median': 259.44401120767, 'std': 0.6715795691420611, 'min': 259.08253750391304, 'max': 260.7639289069921}
+
+Memory: {'mean_retained_mib': 181.0382225036621, 'median_retained_mib': 181.03582096099854, 'mean_peak_mib': 369.54138565063477, 'median_peak_mib': 369.55193424224854, 'std_peak_mib': 0.02284625838922204, 'median_post_cache_mib': 127.40985584259033}
+
+Correctness: {'expected_kmers': 990724, 'actual_kmers': 990724, 'missing_kmers': 0, 'extra_kmers': 0, 'correct': True, 'num_unitigs': 1108}
+
+Membership query: positive {'num_queries': 10000, 'mean_seconds': 0.16929965205490588, 'median_seconds': 0.16842615976929665, 'std_seconds': 0.0018149405680529113, 'min_seconds': 0.1678045205771923, 'max_seconds': 0.17233230732381344, 'latency_us': 16.842615976929665, 'queries_per_second': 59373.19958905194, 'accuracy': 1.0}
+
+Membership query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.16714638359844686, 'median_seconds': 0.16685575805604458, 'std_seconds': 0.0011412046668049685, 'min_seconds': 0.16613038815557957, 'max_seconds': 0.16892152279615402, 'latency_us': 16.685575805604458, 'queries_per_second': 59932.00424429546, 'accuracy': 1.0}
+
+Membership query: negative {'num_queries': 10000, 'mean_seconds': 0.2150727279484272, 'median_seconds': 0.21487634629011154, 'std_seconds': 0.0011114149140034283, 'min_seconds': 0.21375994384288788, 'max_seconds': 0.21683225221931934, 'latency_us': 21.487634629011154, 'queries_per_second': 46538.39369782784, 'accuracy': 1.0}
+
+Membership query: singleton {'num_queries': 10000, 'mean_seconds': 0.06970036774873734, 'median_seconds': 0.06981013715267181, 'std_seconds': 0.00040326759822276604, 'min_seconds': 0.06912660785019398, 'max_seconds': 0.07012108899652958, 'latency_us': 6.981013715267181, 'queries_per_second': 143245.6718732757, 'accuracy': 1.0}
+
+Color query: positive {'num_queries': 10000, 'mean_seconds': 0.18777197375893592, 'median_seconds': 0.18793794885277748, 'std_seconds': 0.0005590049352042427, 'latency_us': 18.793794885277748, 'queries_per_second': 53209.05150366183, 'accuracy': 1.0}
+
+Color query: reverse_complement {'num_queries': 10000, 'mean_seconds': 0.18766986317932605, 'median_seconds': 0.18546747043728828, 'std_seconds': 0.00587112744055256, 'latency_us': 18.54674704372883, 'queries_per_second': 53917.81090464205, 'accuracy': 1.0}
+
+Color query: negative {'num_queries': 10000, 'mean_seconds': 0.2186220906674862, 'median_seconds': 0.21835189685225487, 'std_seconds': 0.001661980832829998, 'latency_us': 21.835189685225487, 'queries_per_second': 45797.632831036855, 'accuracy': 1.0}
+	Command being timed: "python -u -m benchmarks.benchmark --sizes 250000 500000 --repetitions 5 --queries 10000"
+	User time (seconds): 11937.76
+	System time (seconds): 22.17
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:19:52
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 7017616
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 16055473
+	Voluntary context switches: 526
+	Involuntary context switches: 600817
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 336
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
