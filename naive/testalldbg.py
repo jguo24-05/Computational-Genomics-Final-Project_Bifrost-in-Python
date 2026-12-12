@@ -1,4 +1,4 @@
-# test naive
+# test all DBG related functions from all DBG classes
 from naive.graphs import DBG, ColoredDBG, ColoredCompactedDBG
 import unittest
 

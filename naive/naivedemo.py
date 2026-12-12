@@ -1,4 +1,5 @@
 # naivedemo.py
+# small file for preliminary testing of naive implementation using tiny genomes of 5bp length
 import math
 from graphs import (
     DBG,

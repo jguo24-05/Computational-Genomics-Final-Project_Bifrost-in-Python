@@ -30,7 +30,7 @@ def read_fasta(path):
                     records.append(''.join(chunks).upper())
                 chunks = []
             else:
-                if chunks is None:
+                if chunks is None: #check if valid fasta file
                     raise ValueError(f'Missing FASTA header: {path}')
                 chunks.append(line)
     if chunks is not None:
@@ -41,10 +41,9 @@ def read_fasta(path):
 
 
 class FastaColoredCompactedDBG(ColoredCompactedDBG):
-    # class to build colored compacted DBG from fasta files; accounts for multiple records
-    """Same graph/compaction algorithm, with record-aware k-mer indexing."""
+    # class to build colored compacted DBG from fasta files; accounts for multiple records within the same FASTA file
     def build_kmer_index(self):
-        for sample_id, records in self.sequences.items():
+        for sample_id, records in self.sequences.items(): # multi-record support
             offset = 0
             for sequence in records:
                 valid_run = 0
@@ -66,6 +65,7 @@ def peak_rss_mib():
 
 
 def export_graph(graph, output):
+    # exports generated ccdBG as tsv
     output.mkdir(parents=True, exist_ok=True)
     with (output / 'kmers.tsv').open('w', newline='') as f:
         writer = csv.writer(f, delimiter='\t')
@@ -78,7 +78,7 @@ def export_graph(graph, output):
         for uid, sequence in graph.unitigs.items():
             writer.writerow([uid, sequence, *graph.unitig_endpoints[uid]])
 
-# main
+# main function
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--k', type=int, default=31) # conventional for bifrost as well
@@ -90,21 +90,25 @@ def main():
     if args.k < 2:
         parser.error('k must be at least 2')
 
+    # read sequences
     sequences = {
         'enteritidis': read_fasta(args.enteritidis),
         'typhimurium': read_fasta(args.typhimurium),
     }
-    #sanity check
+
+    # sanity check
     for sample, records in sequences.items():
         print(f'{sample}: {len(records)} records, {sum(map(len, records)):,} bases', flush=True)
 
-    print(f'Building naive CCDBG (k={args.k})...', flush=True)
+    # build ccdBGs
+    print(f'Building naive ccdBG (k={args.k})...', flush=True)
     before = peak_rss_mib()
     start = perf_counter()
     graph = FastaColoredCompactedDBG(args.k, sequences)
     elapsed = perf_counter() - start
     peak = peak_rss_mib()
 
+    #　metrics for comparison with bifrost implementation
     metrics = {
         'k': args.k,
         'construction_seconds': elapsed,
@@ -117,6 +121,7 @@ def main():
         'shared_kmers': sum(len(c) == 2 for c in graph.colors.values()),
         'sample_specific_kmers': {sample: sum(c == {sample} for c in graph.colors.values()) for sample in sequences},
     }
+    
     print(json.dumps(metrics, indent=2), flush=True)
     output = args.output / f'k{args.k}'
     output.mkdir(parents=True, exist_ok=True)
