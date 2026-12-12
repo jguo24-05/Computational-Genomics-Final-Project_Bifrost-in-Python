@@ -80,19 +80,19 @@ The experimental parameters were:
 To reproduce the benchmarking experiments:
 
 ```bash
-python -u -m benchmarks.benchmark \
-    --dataset reads \
-    --sizes 1000 5000 10000 50000 250000 500000 \
-    --repetitions 5 \
+python -u -m benchmarks.benchmark
+    --dataset reads
+    --sizes 1000 5000 10000 50000 250000 500000
+    --repetitions 5
     --queries 10000
 ```
 
 For a smaller and faster benchmarking experiment:
 
 ```bash
-python -m benchmarks.benchmark \
-    --sizes 1000 \
-    --repetitions 2 \
+python -m benchmarks.benchmark
+    --sizes 1000
+    --repetitions 2
     --queries 1000
 ```
 
